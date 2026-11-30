@@ -105,7 +105,7 @@ def run_generate(settings, store, deps, workdir, run_id=None, demo=False):
         if settings["niche"]["language"] == "hi": caption_options["font"] = "Noto Sans Devanagari"
         subtitles.write_ass(ass, subtitles.word_timings(vo["timeline"]), **caption_options); video = out / "video.mp4"
         info = render.render_video([{"path": c["path"], "duration": d, "query": q} for c, d, q in zip(clips, durations, queries)], vo["wav"], mus, ass, video, out / "work",
-                                   runner=deps.runner, music_volume=settings["audio"]["music_volume"], **({"width": width, "height": height} if long else {}))
+                                   runner=deps.runner, music_volume=settings["audio"]["music_volume"], cinematic_transitions=not demo and profile != "legacy", **({"width": width, "height": height} if long else {}))
         log("info", "render", f"{info['width']}x{info['height']} {info['duration']:.1f}s audio={info['has_audio']}")
         target = settings["content"]["long_target_minutes"] * 60
         low, high = (target * 0.65, target * 1.4) if long else (20, 60)
