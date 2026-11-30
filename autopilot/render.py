@@ -33,8 +33,11 @@ def segment_args(src, dur, out, w=W, h=H, fps=FPS, ffmpeg="ffmpeg"):
 
 def still_segment_args(src, dur, out, w=W, h=H, fps=FPS, ffmpeg="ffmpeg", motion=0):
     frames = max(1, round(dur * fps))
-    zoom = [f"1.02+0.13*on/{frames}", f"1.15-0.12*on/{frames}", f"1.08+0.07*on/{frames}"][motion % 3]
-    x = ["iw/2-iw/zoom/2", "iw/2-iw/zoom/2", f"(iw-iw/zoom)*on/{frames}"][motion % 3]
+    # Ease in/out instead of starting and stopping camera movement abruptly.
+    progress = f"(on/{max(1, frames-1)})"
+    ease = f"({progress}*{progress}*(3-2*{progress}))"
+    zoom = [f"1.02+0.13*{ease}", f"1.15-0.12*{ease}", f"1.08+0.07*{ease}"][motion % 3]
+    x = ["iw/2-iw/zoom/2", "iw/2-iw/zoom/2", f"(iw-iw/zoom)*{ease}"][motion % 3]
     vf = (f"scale={w*2}:{h*2}:force_original_aspect_ratio=increase,crop={w*2}:{h*2},"
           f"zoompan=z='{zoom}':x='{x}':y='ih/2-ih/zoom/2':"
           f"d={frames}:s={w}x{h}:fps={fps},setsar=1,format=yuv420p")
