@@ -26,6 +26,8 @@ Every number below came from a command run in the build sandbox on 24-25 Nov 202
 
 - [CI run 46488450788](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/46488450788), head `677366084dc3ccda3bd4d97568e4a2de688d0077`: all 172 tests passed, including scene sound accents, dip transitions, caption style and Hindi hook scoring. Subsequent SEO changes use Unicode-aware query tokens and ignore empty/generic-only queries; thumbnail text fitting now limits both width and height in both video formats. Two new regression tests added; CI pending. These are packaging checks, not evidence of higher click-through rates or search ranking.
 
+- [CI run 46489158222](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/46489158222) succeeded on head `54ae4ed0446be57e3eb35926a9eb6ff8506d1f17`: 174 tests passed. Subsequent updates deduplicate retention records and exclude demo, nonfinite and zero-view data; structure and visual-style preferences now use measured trait rankings when available, preserving exploration. Competitor discovery can rank observed views relative to a same-channel search sample of at least five videos, not a representative channel baseline. Urdu topic novelty uses Unicode tokenization. Three mocked regression tests added; CI pending. No live channel analytics, competitor data or retention improvement established by this change.
+
 ## Test evidence
 | Check | Result |
 |---|---|
