@@ -12,7 +12,7 @@ Length: YouTube truncates around 60 characters on desktop search and around 40 o
 feed. Both limits are reported because they are different failures - a desktop truncation loses the
 tail, a mobile one can lose the subject.
 """
-import json, re, sys, os
+import json, re, sys, os, unicodedata
 
 DESKTOP, MOBILE, HARD = 60, 40, 100
 VAGUE = {"amazing","incredible","insane","crazy","huge","massive","ultimate","best","powerful",
@@ -20,7 +20,18 @@ VAGUE = {"amazing","incredible","insane","crazy","huge","massive","ultimate","be
 STOP = {"the","a","an","of","for","to","in","on","and","or","is","are","with","your","you","my","i",
         "this","that","it","how","what","why"}
 
-def words(t): return re.findall(r"[a-z0-9']+", t.lower())
+def words(t):
+    """Keep Unicode letters and combining marks together (e.g. Hindi matras)."""
+    tokens, current = [], []
+    for ch in unicodedata.normalize("NFC", t).casefold():
+        kind = unicodedata.category(ch)[0]
+        if kind in ("L", "N") or (current and (kind == "M" or ch in ("'", "’"))):
+            current.append(ch)
+        elif current:
+            tokens.append("".join(current).strip("'’")); current = []
+    if current:
+        tokens.append("".join(current).strip("'’"))
+    return [w for w in tokens if w]
 
 def check(title, thumb=None):
     t = title.strip()
@@ -51,7 +62,7 @@ def check(title, thumb=None):
                                         "the thumbnail should say what the title does not"))
         else:
             good.append("thumbnail and title carry different words")
-        if len(words(thumb)) > 4:
+        if len(words(thumb)) > 3:
             issues.append(("thumb-length", f"{len(words(thumb))} words on the thumbnail - three is the ceiling at feed size"))
     score = max(0, min(100, 100 - 14 * len(issues) + 4 * len(good)))
     return {"title": t, "chars": n, "score": score, "issues": issues, "good": good}
