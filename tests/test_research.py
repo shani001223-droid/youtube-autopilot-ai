@@ -52,5 +52,32 @@ class ResearchTests(unittest.TestCase):
             research.pick_topic(FakeLLM(out), s, ["Haunted radio at 3 AM"], [], {}, {"subgenre": "x", "structure": "y"}, random.Random(1))
 
 
+    def test_urdu_novelty(self):
+        self.assertEqual(research.novelty("پرانا قلعہ","پرانا قلعہ"),0.0)
+
+    def test_trends_rank_within_same_channel_sample(self):
+        class YT:
+            def search_recent(self,*args,**kwargs):
+                return [{"id":str(i),"title":f"story {i}","channel_id":"A"} for i in range(6)]
+            def video_stats(self,ids):
+                return {i:{"views":9000 if i=="5" else 1000} for i in ids}
+        rows = research.trend_titles(YT(),config.load_settings("/nonexistent"),
+                                     datetime(2026,11,24,tzinfo=timezone.utc))
+        self.assertEqual(rows[0]["id"],"5")
+        self.assertEqual(rows[0]["sample_view_multiple"],9.0)
+
+    def test_learning_ignores_duplicate_and_demo_samples(self):
+        from autopilot import improve
+        rows = [{"video_id":"a","avg_view_pct":90,"views":100,"variety":{"structure":"twist"}} for _ in range(4)]
+        rows += [{"video_id":"demo","demo":True,"avg_view_pct":100,"variety":{"structure":"twist"}}]
+        rows += [{"video_id":"empty","views":0,"avg_view_pct":99,"variety":{"structure":"twist"}}]
+        self.assertEqual(improve.build_insights(rows)["samples"],1)
+        self.assertEqual(improve.rank_traits(rows,"structure"),[])
+        for i in range(3):
+            rows.append({"video_id":str(i),"avg_view_pct":75,"views":50,"variety":{"structure":"reveal"}})
+        insights = improve.build_insights(rows)
+        self.assertEqual(improve.pick_trait(["twist","reveal"],insights,"structure",random.Random(1),epsilon=0),"reveal")
+
+
 if __name__ == "__main__":
     unittest.main()
