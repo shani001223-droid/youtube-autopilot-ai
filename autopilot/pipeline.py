@@ -101,7 +101,7 @@ def run_generate(settings, store, deps, workdir, run_id=None, demo=False):
 
         stage = "render"; mus = out / "music.wav"; music.make_ambient(sum(durations) + 1, mus, variety["music_mood"], deps.rng.randint(0, 99), runner=deps.runner, cue_times=music.scene_cue_times(durations) if not demo else ())
         ass = out / "captions.ass"
-        caption_options = {"width": width, "height": height, "size": 54, "margin_v": 100} if long else {}
+        caption_options = {"width": width, "height": height, "size": 54, "margin_v": 100, "cinematic_long": True} if long else {}
         if settings["niche"]["language"] == "hi": caption_options["font"] = "Noto Sans Devanagari"
         subtitles.write_ass(ass, subtitles.word_timings(vo["timeline"]), **caption_options); video = out / "video.mp4"
         info = render.render_video([{"path": c["path"], "duration": d, "query": q} for c, d, q in zip(clips, durations, queries)], vo["wav"], mus, ass, video, out / "work",
