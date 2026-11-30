@@ -70,3 +70,31 @@ class ProductionTests(unittest.TestCase):
             self.assertIn("duplicate", {code for code, _ in check(title, thumb)["issues"]})
         self.assertIn("thumb-length", {code for code, _ in check("1857 की कहानी", "एक दो तीन चार")["issues"]})
         self.assertNotIn("thumb-length", {code for code, _ in check("1857 की कहानी", "एक दो तीन")["issues"]})
+
+    def test_media_malformed_response_is_recoverable(self):
+        class Response:
+            status_code = 200
+            def __init__(self, payload): self.payload = payload
+            def json(self):
+                if isinstance(self.payload, Exception): raise self.payload
+                return self.payload
+        class Session:
+            def __init__(self, payload): self.payload = payload
+            def post(self, *args, **kwargs): return Response(self.payload)
+        bad = [ValueError("bad JSON"), None, [], {"candidates": None},
+               {"candidates": [None, {"content": {"parts": [None, {"inlineData": []}]}}]},
+               {"candidates": [{"content": {"parts": [{"inlineData": {
+                   "mimeType": "audio/L16", "data": "!!!"}}]}}]}]
+        for payload in bad:
+            with self.subTest(payload=payload):
+                with self.assertRaises(MediaError):
+                    GeminiMedia("test-key", Session(payload)).request("test-model", [], {}, "audio")
+
+    def test_invalid_speech_wav_is_recoverable(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "voice.wav"
+            with patch.object(GeminiMedia, "request", return_value=("audio/wav", b"RIFF" + b"0" * 5000)):
+                with self.assertRaises(MediaError):
+                    GeminiMedia("test-key").speech("test-model", "Hindi")("test", p)
+            self.assertFalse(p.exists())
