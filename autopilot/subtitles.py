@@ -44,7 +44,7 @@ def build_ass(words, width=1080, height=1920, font="DejaVu Sans", size=82, margi
         for k, w in enumerate(chunk):
             end = chunk[k + 1]["start"] if k + 1 < len(chunk) else w["end"]
             parts = []
-            highlight = "{\\\\1c&H3AA6E0&}" if cinematic_long else "{\\\\1c&H3AA6E0&\\\\fscx88\\\\fscy88\\\\t(0,90,\\\\fscx112\\\\fscy112)}"
+            highlight = "{\\1c&H3AA6E0&}" if cinematic_long else "{\\1c&H3AA6E0&\\fscx88\\fscy88\\t(0,90,\\fscx112\\fscy112)}"
             for j, x in enumerate(chunk):
                 txt = _clean(x["word"])
                 parts.append((highlight + txt + "{\\r}") if j == k else txt)
