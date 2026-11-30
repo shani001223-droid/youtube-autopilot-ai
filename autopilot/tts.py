@@ -116,3 +116,16 @@ def hindi_preview_synth(text, out_path):
                        input=text, text=True, capture_output=True, timeout=120)
     if r.returncode != 0 or not Path(out_path).is_file() or wav_duration(out_path) <= 0:
         raise RuntimeError("Hindi preview speech failed; check espeak-ng installation")
+
+def synthesize_with_fallback(sentences, out_dir, primary, fallback=None, source="configured", fallback_source="offline", log=lambda *a: None):
+    """Restart the entire narration on a provider failure; never mix providers."""
+    from .cinematic_media import MediaError
+    try:
+        result = synthesize_all(sentences, out_dir, primary)
+    except MediaError:
+        if fallback is None:
+            raise
+        log("warning", "Native speech unavailable; restarting full narration with offline preview voice")
+        result = synthesize_all(sentences, Path(out_dir) / "fallback", fallback)
+        source = fallback_source
+    return dict(result, source=source)
