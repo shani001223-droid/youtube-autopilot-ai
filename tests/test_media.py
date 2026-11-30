@@ -58,6 +58,23 @@ class SubtitleTests(unittest.TestCase):
         self.assertNotIn("{hello}", ass)
 
 
+    def test_caption_groups_respect_hindi_sentence_boundaries(self):
+        tl = [{"text":"पुराना किला।","start":0,"end":1},
+              {"text":"रात का रहस्य","start":1.1,"end":2.5}]
+        chunks = subtitles.chunk_words(subtitles.word_timings(tl), max_words=6, max_chars=100)
+        self.assertEqual([[w["word"] for w in c] for c in chunks],
+                         [["पुराना","किला।"],["रात","का","रहस्य"]])
+
+    def test_long_caption_style_avoids_pop_animation(self):
+        words = subtitles.word_timings([{"text":"The old castle was silent","start":0,"end":2}])
+        short = subtitles.build_ass(words)
+        long = subtitles.build_ass(words, width=1920, height=1080, cinematic_long=True)
+        self.assertIn(r"\fscx112",short)
+        self.assertIn(r"\1c&H3AA6E0&",long)
+        self.assertNotIn(r"\fscx112",long)
+        self.assertIn("THE OLD CASTLE WAS SILENT", subtitles._clean("The old castle was silent"))
+
+
 class QATests(unittest.TestCase):
     def test_srt(self):
         s = qa.srt_from_timeline([{"text": "Hi.", "start": 0.0, "end": 1.0}])
