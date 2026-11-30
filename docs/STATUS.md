@@ -24,6 +24,8 @@ Every number below came from a command run in the build sandbox on 24-25 Nov 202
 
 - Storytelling update: Hindi hooks now receive language-aware heuristic scores instead of an English-only word count. Hook selection prefers candidates of at most 30 words; all candidate hooks are included in banned-topic checks. Shorts prompt asks for a concrete mystery in the first 2–3 seconds, progressive clues and no filler. Three new regression tests added. CI pending. Hook score is not a measured retention forecast; live audience data and editorial review remain necessary.
 
+- [CI run 46488450788](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/46488450788), head `677366084dc3ccda3bd4d97568e4a2de688d0077`: all 172 tests passed, including scene sound accents, dip transitions, caption style and Hindi hook scoring. Subsequent SEO changes use Unicode-aware query tokens and ignore empty/generic-only queries; thumbnail text fitting now limits both width and height in both video formats. Two new regression tests added; CI pending. These are packaging checks, not evidence of higher click-through rates or search ranking.
+
 ## Test evidence
 | Check | Result |
 |---|---|
