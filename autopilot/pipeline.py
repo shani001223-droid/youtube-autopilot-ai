@@ -99,7 +99,7 @@ def run_generate(settings, store, deps, workdir, run_id=None, demo=False):
         photos = sum(1 for c in clips if c.get("kind") in ("commons_photo", "ai_image"))
         log("info", "footage", f"{got}/{len(clips)} moving stock clips; {photos} animated licensed photos; {len(clips)-got-photos} original illustrated scenes")
 
-        stage = "render"; mus = out / "music.wav"; music.make_ambient(sum(durations) + 1, mus, variety["music_mood"], deps.rng.randint(0, 99), runner=deps.runner)
+        stage = "render"; mus = out / "music.wav"; music.make_ambient(sum(durations) + 1, mus, variety["music_mood"], deps.rng.randint(0, 99), runner=deps.runner, cue_times=music.scene_cue_times(durations) if not demo else ())
         ass = out / "captions.ass"
         caption_options = {"width": width, "height": height, "size": 54, "margin_v": 100} if long else {}
         if settings["niche"]["language"] == "hi": caption_options["font"] = "Noto Sans Devanagari"
