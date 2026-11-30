@@ -30,6 +30,8 @@ Every number below came from a command run in the build sandbox on 24-25 Nov 202
 
 - Mobile dashboard update: per-profile queue filtering and generation controls, actual voice source and character-reference shot metadata, explicit preview confirmation, no approve button for missing/unsafe preview URL, and legacy-only non-demo sample control. Two JS helper tests and updated mocked mobile-browser test added; execution pending. Dashboard UI does not authorize public posting or prove real YouTube uploads.
 
+- [CI run 46489982327](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/46489982327), head `f4f470eca63ea8aeb980e15eb0bc4fcb2f15cd51`: 177 Python tests passed, including analytics ranking and sample filtering. Dashboard JavaScript and browser tests were not part of that run. CI now includes Node 22 helper checks and Playwright mobile browser smoke checks using mocked GitHub responses; their first results are pending. Live media and channel upload remain unverified. The available GitHub connector does not expose workflow dispatch; the dashboard/Actions UI supports preview generation after a verified merge.
+
 ## Test evidence
 | Check | Result |
 |---|---|
