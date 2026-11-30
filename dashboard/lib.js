@@ -12,6 +12,11 @@
   const LABELS = { generating: "Making it", awaiting_approval: "Needs your review", approved_manual: "Approved: post it yourself", uploaded_private: "Uploaded (private)",
     scheduled: "Scheduled", published: "Published", rejected: "Rejected", failed: "Failed" };
   const statusLabel = s => LABELS[s] || "Unknown";
+  const PROFILES = { legacy: "Legacy", hindi_shorts: "Hindi / Urdu Shorts", english_long: "English long-form" };
+  const profileLabel = p => PROFILES[p || "legacy"] || "Unknown channel";
+  const filterQueue = (items, profile) => items.filter(it => profile === "all" || (it.profile || "legacy") === profile);
+  const canApprove = it => it.status === "awaiting_approval" && isSafeUrl(it.preview_url);
+  const canApproveSample = it => (it.profile || "legacy") === "legacy" && !it.demo && ["uploaded_private", "approved_manual", "published"].includes(it.status);
   function validateSettings(s) {
     const e = [], c = s.content, sch = s.schedule, saf = s.safety;
     if (!(c.short_target_seconds >= 20 && c.short_target_seconds <= 55)) e.push("content.short_target_seconds must be 20-55");
@@ -35,6 +40,6 @@
     const m = Math.max(0, Math.round(((now || new Date()) - new Date(iso)) / 60000));
     return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} h ago` : `${Math.floor(m / 1440)} d ago`;
   }
-  const api = { esc, isSafeUrl, toB64, fromB64, deepMerge, statusLabel, validateSettings, weekPlan, ago };
+  const api = { esc, isSafeUrl, toB64, fromB64, deepMerge, statusLabel, validateSettings, weekPlan, ago, profileLabel, filterQueue, canApprove, canApproveSample };
   g.Lib = api; if (typeof module !== "undefined") module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
