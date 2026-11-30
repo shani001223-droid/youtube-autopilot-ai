@@ -30,7 +30,7 @@ def ambient_args(duration, out, mood="dread", seed=0, ffmpeg="ffmpeg", cue_times
     fade_out = max(0.0, duration - 2.0)
     graph = (f"[1:a]lowpass=f=700[n];[0:a][n]amix=inputs=2:normalize=0,lowpass=f=1400,"
              f"afade=t=in:d=1.5,afade=t=out:st={fade_out:.2f}:d=2[a]")
-    return [ffmpeg, "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"aevalsrc={expr}:s=44100:d={duration:.2f}",
+    return [ffmpeg, "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"aevalsrc='{expr}':s=44100:d={duration:.2f}",
             "-f", "lavfi", "-i", f"anoisesrc=d={duration:.2f}:c=pink:a={noise}:r=44100:s={seed + 1}",
             "-filter_complex", graph, "-map", "[a]", "-ac", "2", "-ar", "44100", str(out)]
 
