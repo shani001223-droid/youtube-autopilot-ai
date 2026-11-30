@@ -22,6 +22,8 @@ Every number below came from a command run in the build sandbox on 24-25 Nov 202
 
 - Caption update: word groups stop at sentence boundaries and narration gaps, including Hindi danda and Urdu question punctuation; English long-form uses wider, calmer highlight groups while Shorts retain pop animation. Two new subtitle regression tests added. Word timing is still estimated, not speech-aligned. CI pending; no claim of human readability or retention improvement yet.
 
+- Storytelling update: Hindi hooks now receive language-aware heuristic scores instead of an English-only word count. Hook selection prefers candidates of at most 30 words; all candidate hooks are included in banned-topic checks. Shorts prompt asks for a concrete mystery in the first 2–3 seconds, progressive clues and no filler. Three new regression tests added. CI pending. Hook score is not a measured retention forecast; live audience data and editorial review remain necessary.
+
 ## Test evidence
 | Check | Result |
 |---|---|
