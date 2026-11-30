@@ -28,6 +28,9 @@ class Deps:
     media: Any = None
     image_model: str = ""
     image_budget: int = 0
+    fallback_synth: Any = None
+    voice_source: str = "configured"
+    fallback_voice_source: str = "offline"
 
 
 def demo_deps(seed=1, now=None):
@@ -74,7 +77,8 @@ def run_generate(settings, store, deps, workdir, run_id=None, demo=False):
 
         stage = "voice"; out = Path(workdir) / iid; out.mkdir(parents=True, exist_ok=True)
         sentences, counts, queries = scriptgen.script_to_sentences(script, hook["hook"])
-        vo = tts.synthesize_all(sentences, out / "voice", deps.synth_fn); durations = render.scene_durations(vo["timeline"], counts)
+        vo = tts.synthesize_with_fallback(sentences, out / "voice", deps.synth_fn, deps.fallback_synth,
+            "demo" if demo else deps.voice_source, deps.fallback_voice_source, log=lambda l,m: log(l,"voice",m)); durations = render.scene_durations(vo["timeline"], counts)
         dead = qa.dead_air_report(vo["timeline"]); qa_ok = dead["ok"] and dead["gap_seconds"] <= 1.5
         log("info" if qa_ok else "warning", "voice", f"{len(sentences)} sentences, {vo['duration']:.1f}s narration, longest gap {dead['gap_seconds']:.2f}s")
 
@@ -123,7 +127,7 @@ def run_generate(settings, store, deps, workdir, run_id=None, demo=False):
                             thumb_text=choice["thumb_text"], title_issues=choice["issues"], description=desc, tags=tags, hook=hook["hook"], hook_score=hook["score"],
                             hook_formula=hook["formula"], script={"scenes": script["scenes"], "closing_line": script["closing_line"], "loop_line": script["loop_line"]},
                             credits=credits, video_info=info, visual_sources=[c.get("kind", "stock_video" if c.get("path") else "illustration") for c in clips], qa={"ok": qa_ok, "gap_seconds": dead["gap_seconds"], "visual": production.visual_report(clips, queries)}, files={"video": str(video), "thumb": str(thumb)},
-                            preview_url=None, error=None, script_source=source)
+                            preview_url=None, error=None, script_source=source, voice_source=vo["source"])
     except Exception as ex:
         msg = redact(f"{type(ex).__name__}: {ex}"); log("error", stage, msg)
         return store.update(iid, status="failed", failed_stage=stage, error=msg)
