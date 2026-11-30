@@ -81,8 +81,13 @@ class GeminiMedia:
     def image(self, model, prompt, aspect, out, reference=None):
         parts = [{"text": prompt}]
         if reference:
+            with Image.open(reference) as source:
+                im = source.convert("RGB")
+                im.thumbnail((1536, 1536))
+                encoded = io.BytesIO()
+                im.save(encoded, "JPEG", quality=92)
             parts.append({"inlineData": {"mimeType": "image/jpeg",
-                "data": base64.b64encode(Path(reference).read_bytes()).decode("ascii")}})
+                "data": base64.b64encode(encoded.getvalue()).decode("ascii")}})
         _, data = self.request(model, parts, {"responseModalities": ["IMAGE"],
                       "imageConfig": {"aspectRatio": aspect}}, "image")
         with Image.open(io.BytesIO(data)) as source:
@@ -92,13 +97,23 @@ class GeminiMedia:
             im.thumbnail((2048, 2048))
             im.save(out, "JPEG", quality=94)
 
-def generate_visuals(media, model, script, queries, out, long=False, max_calls=8, log=lambda *a: None):
+def generate_visuals(media, model, script, queries, out, long=False, max_calls=8, log=lambda *a: None, character_reference=None):
     """Generate one image per selected shot, reuse first as visual continuity reference.
     A strict call budget includes failed attempts; unused shots retain licensed fallback."""
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
     result = [{"path": None, "video_id": None, "credit": None} for _ in queries]
     aspect = "16:9" if long else "9:16"
     ref = None
+    if character_reference:
+        try:
+            with Image.open(character_reference) as approved:
+                if min(approved.size) < 480:
+                    raise ValueError("Reference resolution too small")
+                approved.verify()
+            ref = Path(character_reference)
+        except (OSError, ValueError):
+            log("warning", "Configured character reference invalid; AI shots skipped")
+            return result
     calls = 0
     for i, query in enumerate(queries):
         if calls >= max_calls: break
@@ -108,6 +123,8 @@ def generate_visuals(media, model, script, queries, out, long=False, max_calls=8
                   f"Story world: {script.get('continuity') or script['logline']}. "
                   f"Shot {i+1}: {scene.get('visual_prompt') or query}. "
                   "If a reference frame is attached, preserve its fictional character design, setting and color grade, not its composition.")
+        if character_reference:
+            prompt += " Use the supplied approved character as the fixed identity reference in every shot where that character appears. Preserve face, hair, proportions and design; vary pose and setting. Do not invent a replacement identity."
         dest = out / f"ai_{i:03d}.jpg"
         calls += 1
         try:
@@ -115,6 +132,6 @@ def generate_visuals(media, model, script, queries, out, long=False, max_calls=8
         except (MediaError, ValueError, OSError) as exc:
             log("warning", "AI image unavailable; continuing with licensed media")
             break
-        result[i] = {"path": str(dest), "video_id": None, "credit": None, "kind": "ai_image"}
+        result[i] = {"path": str(dest), "video_id": None, "credit": None, "kind": "ai_image", "character_reference_used": bool(character_reference)}
         if ref is None: ref = dest
     return result
