@@ -60,3 +60,13 @@ class ProductionTests(unittest.TestCase):
             from autopilot.llm import GeminiUnavailable
             with self.assertRaises(GeminiUnavailable):
                 reserve.reserve_story(settings,recent,random.Random(3))
+
+    def test_multilingual_title_thumbnail_lint(self):
+        from autopilot.skills.title import check, words
+        for phrase in ("काली रात", "पुराना किला", "تاریخ کا راز"):
+            self.assertEqual(words(phrase), phrase.split())
+        self.assertEqual(words("OLD Fort"), ["old", "fort"])
+        for title, thumb in [("पुराना किला 1857", "किला"), ("تاریخ کا راز 1857", "راز")]:
+            self.assertIn("duplicate", {code for code, _ in check(title, thumb)["issues"]})
+        self.assertIn("thumb-length", {code for code, _ in check("1857 की कहानी", "एक दो तीन चार")["issues"]})
+        self.assertNotIn("thumb-length", {code for code, _ in check("1857 की कहानी", "एक दो तीन")["issues"]})
