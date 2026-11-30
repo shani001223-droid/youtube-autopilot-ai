@@ -19,6 +19,21 @@ class MusicTests(unittest.TestCase):
         self.assertNotEqual(a, b)
 
 
+    def test_scene_sound_accents_render_and_preserve_duration(self):
+        import wave
+        self.assertEqual(music.scene_cue_times([1,2,3,4,5]), [3.0,10.0])
+        with tempfile.TemporaryDirectory() as d:
+            plain = os.path.join(d,"plain.wav")
+            accented = os.path.join(d,"accented.wav")
+            music.make_ambient(8,plain,seed=3)
+            music.make_ambient(8,accented,seed=3,cue_times=[3])
+            with wave.open(plain,"rb") as a, wave.open(accented,"rb") as b:
+                self.assertEqual(a.getnframes(),b.getnframes())
+                self.assertEqual(b.getframerate(),44100)
+                a.setpos(3*44100); b.setpos(3*44100)
+                self.assertNotEqual(a.readframes(22050),b.readframes(22050))
+
+
 class SubtitleTests(unittest.TestCase):
     tl = [{"text": "It was dark.", "start": 0.0, "end": 1.2}, {"text": "Nobody answered the door.", "start": 1.5, "end": 3.5}]
 
