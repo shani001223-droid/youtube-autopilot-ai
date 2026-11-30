@@ -98,3 +98,35 @@ class ProductionTests(unittest.TestCase):
                 with self.assertRaises(MediaError):
                     GeminiMedia("test-key").speech("test-model", "Hindi")("test", p)
             self.assertFalse(p.exists())
+
+    def test_full_voice_fallback_never_mixes_providers(self):
+        from autopilot import tts
+        calls = []
+        def write(out, rate, sample):
+            with wave.open(str(out), "wb") as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+                w.writeframes(sample * rate)
+        def primary(text, out):
+            calls.append(("primary", text))
+            if text == "second": raise MediaError("provider unavailable")
+            write(out, 24000, b"\x01\x00")
+        def fallback(text, out):
+            calls.append(("fallback", text))
+            write(out, 16000, b"\x02\x00")
+        with tempfile.TemporaryDirectory() as d:
+            result = tts.synthesize_with_fallback(["first","second","third"], d, primary, fallback,
+                                                   "gemini_tts", "espeak_preview")
+            self.assertEqual(result["source"], "espeak_preview")
+            self.assertEqual(calls, [("primary","first"),("primary","second"),
+                                    ("fallback","first"),("fallback","second"),("fallback","third")])
+            with wave.open(result["wav"], "rb") as w:
+                self.assertEqual(w.getframerate(), 16000)
+                self.assertNotIn(b"\x01\x00", w.readframes(w.getnframes()))
+
+    def test_voice_fallback_not_used_when_primary_succeeds(self):
+        from unittest.mock import patch
+        from autopilot import tts
+        with patch.object(tts, "synthesize_all", return_value={"duration": 1}) as synth:
+            result = tts.synthesize_with_fallback(["first"], ".", object(), object(), "gemini_tts")
+        self.assertEqual(result["source"], "gemini_tts")
+        synth.assert_called_once()
