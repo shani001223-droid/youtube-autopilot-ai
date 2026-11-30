@@ -3,6 +3,18 @@
 Every number below came from a command run in the build sandbox on 24-25 Nov 2026
 (Python 3.12, FFmpeg 6.1, Node 22, headless Chromium; **no internet**, so no live API was ever called).
 
+
+## 30 Nov verification update (supersedes older live-service and long-form notes where applicable)
+
+- Main inspected at `3b2da7cdb3219535b260eeba2fc306cc7d9a223c`: Unicode title tokenization and three-word thumbnail lint are present. Four isolated checks of the copied tokenization function passed locally (Hindi, Urdu, English); full CI at this head was not established.
+- [Hindi Shorts workflow 46142201473](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/46142201473), 28 Nov: the generation job completed successfully, 58 regression tests passed, Piper installed/cache restored, generation returned `awaiting_approval`, and preview/state steps passed. This is workflow evidence, not a human playback or quality approval.
+- That run had no Pexels API key or explicit Gemini TTS/image model configured. Do not describe its visuals as verified live Pexels footage or its narration as verified premium Gemini TTS. A real playable sample and its creative quality still need review.
+- Current generation workflow includes separate Hindi Shorts and English long-form profiles; this does not establish a successful English long-form end-to-end run. No public YouTube posting is authorized here.
+- Multilingual title/thumbnail regression test passed in [CI run 46456335260](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/46456335260), at head `eab9639fc059b47b2a45f77d506b461fe9dd8991`: 156 tests, all passed (110.235 s). This includes the new SEO assertions, but not the subsequent native media changes.
+- Subsequent development changes normalize malformed native media JSON/base64 and invalid/truncated speech WAV into recoverable `MediaError`; two new mocked regression tests added. Both media regression tests passed in [CI run 46468473929](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/46468473929), head `8543bcc9792d9db64ce86066368b40a258709502`: 158 tests passed in 120.053 seconds. No live provider or playable sample quality was verified by these changes.
+- Next development change: whole-narration fallback on native media errors, using a separate directory and offline provider for every sentence, with explicit voice source stored in the review queue. Two mocked regression tests passed in [CI run 46470432858](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/46470432858), head `da57e988ec7bcb19669897902edacea64db89801`: 160 tests passed in 94.491 seconds. Premium TTS remains opt-in; no model or credentials changed.
+- Next change: stock search and file selection now prefer landscape for English long-form and portrait for Shorts, with alternate orientation fallback. Two mocked regression tests added; subsequent CI is not yet verified. This does not establish real Pexels access or character consistency.
+
 ## Test evidence
 | Check | Result |
 |---|---|

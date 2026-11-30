@@ -39,3 +39,29 @@ class VisualTests(unittest.TestCase):
             clips=cm.fill_missing([{"path":None,"credit":None}],["foggy forest"],d,client=Online())
             self.assertEqual(clips[0]["kind"],"commons_video")
             self.assertIn("CC BY 4.0",clips[0]["credit"])
+
+    def test_profile_footage_orientation(self):
+        from autopilot.footage import pick_file
+        vertical = {"file_type":"video/mp4","width":1080,"height":1920,"link":"vertical"}
+        horizontal = {"file_type":"video/mp4","width":1920,"height":1080,"link":"horizontal"}
+        video = {"video_files":[vertical,horizontal]}
+        self.assertEqual(pick_file(video,orientation="portrait"),vertical)
+        self.assertEqual(pick_file(video,orientation="landscape"),horizontal)
+        self.assertEqual(pick_file({"video_files":[vertical]},orientation="landscape"),vertical)
+
+    def test_profile_search_orientation_and_fallback(self):
+        from autopilot.footage import PexelsClient, select_clips
+        class Stock(PexelsClient):
+            def __init__(self): self.orientations = []
+            def search_videos(self, query, orientation="portrait", per_page=15):
+                self.orientations.append(orientation)
+                if len(self.orientations) == 1: return []
+                return [{"id":1,"url":"https://www.pexels.com/video/empty-forest-1/",
+                         "video_files":[{"file_type":"video/mp4","width":1080,"height":1920,"link":"clip"}]}]
+            def download(self,url,dest): Path(dest).write_bytes(b"mock")
+        for first, second in [("landscape","portrait"),("portrait","landscape")]:
+            with tempfile.TemporaryDirectory() as d:
+                client = Stock()
+                rows = select_clips(client,["empty forest"],[3],d,orientation=first)
+                self.assertEqual(client.orientations,[first,second])
+                self.assertEqual(rows[0]["video_id"],1)

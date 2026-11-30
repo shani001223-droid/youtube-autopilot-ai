@@ -16,12 +16,16 @@ def is_people_free(video):
     return not (set(re.split(r"[-_]", slug.lower())) & PEOPLE)
 
 
-def pick_file(video, min_height=1280):
+def pick_file(video, min_height=1280, orientation="portrait"):
     mp4 = [f for f in video.get("video_files", []) if f.get("file_type") == "video/mp4" and f.get("width") and f.get("height")]
     portrait = [f for f in mp4 if f["height"] > f["width"] and f["height"] >= min_height]
-    if portrait: return min(portrait, key=lambda f: abs(f["height"] - 1920))
-    land = [f for f in mp4 if f["width"] >= f["height"] and f["height"] >= 1080]       # centre-cropped later
-    if land: return min(land, key=lambda f: abs(f["height"] - 1080))
+    land = [f for f in mp4 if f["width"] >= f["height"] and f["height"] >= 1080]
+    if orientation == "landscape":
+        if land: return min(land, key=lambda f: abs(f["height"] - 1080))
+        if portrait: return min(portrait, key=lambda f: abs(f["height"] - 1920))
+    else:
+        if portrait: return min(portrait, key=lambda f: abs(f["height"] - 1920))
+        if land: return min(land, key=lambda f: abs(f["height"] - 1080))
     smaller = [f for f in mp4 if f["height"] >= 720]
     return max(smaller, key=lambda f: f["height"]) if smaller else None
 
@@ -54,7 +58,7 @@ class PexelsClient:
             for chunk in r.iter_content(65536): fh.write(chunk)
 
 
-def select_clips(pexels, queries, durations, workdir, used_ids=None, log=lambda *a: None):
+def select_clips(pexels, queries, durations, workdir, used_ids=None, log=lambda *a: None, orientation="portrait"):
     workdir = Path(workdir); workdir.mkdir(parents=True, exist_ok=True)
     used, out, down = set(used_ids or []), [], False
     for i, q in enumerate(queries):
@@ -62,15 +66,19 @@ def select_clips(pexels, queries, durations, workdir, used_ids=None, log=lambda 
         if not down:
             for query in [q] + FALLBACKS[i % len(FALLBACKS):] + FALLBACKS[:i % len(FALLBACKS)]:
                 try:
-                    vids = pexels.search_videos(query)
-                    if not vids and isinstance(pexels, PexelsClient):
-                        vids = pexels.search_videos(query, orientation="landscape")
+                    if isinstance(pexels, PexelsClient):
+                        vids = pexels.search_videos(query, orientation=orientation)
+                        if not vids:
+                            alternate = "landscape" if orientation == "portrait" else "portrait"
+                            vids = pexels.search_videos(query, orientation=alternate)
+                    else:
+                        vids = pexels.search_videos(query)
                 except Exception as ex:
                     response = getattr(ex, "response", None)
                     status = getattr(response, "status_code", None)
                     log("warning", f"Pexels unavailable ({type(ex).__name__}, HTTP {status or 'unknown'}); trying alternate sources"); down = True; break
                 for v in vids:
-                    f = pick_file(v)
+                    f = pick_file(v, orientation=orientation)
                     if v["id"] not in used and is_people_free(v) and f: chosen = (v, f); break
                 if chosen: break
         if not chosen:
