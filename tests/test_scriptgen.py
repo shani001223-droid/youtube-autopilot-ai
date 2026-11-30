@@ -66,5 +66,26 @@ class ScriptTests(unittest.TestCase):
             scriptgen.generate_script(llm, s, {"topic": "t", "premise": "p"}, {"subgenre": "a", "structure": "b", "visual_style": "c", "music_mood": "dread"})
 
 
+    def test_hindi_hooks_score_spoken_words(self):
+        from autopilot.skills import hookscore
+        strong = "सोचो अगर रात के 12 बजे तुम्हारे कमरे की घड़ी अचानक रुक जाए तो क्या होगा?"
+        weak = "नमस्ते दोस्तों आज की कहानी शुरू करते हैं"
+        properties, score, _, _ = hookscore.score(strong)
+        self.assertEqual(properties["BREVITY"],100)
+        self.assertGreater(score,hookscore.score(weak)[1])
+        self.assertEqual(scriptgen.choose_hook([weak,strong])["hook"],strong)
+
+    def test_overlong_hook_cannot_beat_short_hook(self):
+        long = "You will lose everything before you know why " * 6
+        short = "An old door opened."
+        self.assertEqual(scriptgen.choose_hook([long,short])["hook"],short)
+
+    def test_banned_topic_in_hook_is_rejected(self):
+        s = fresh(); s["niche"]["banned_topics"] = ["zombie"]
+        sc = good_script()
+        sc["hooks"][1] = "Why did the zombie appear?"
+        self.assertTrue(any("zombie" in e for e in scriptgen.validate_script(sc,s)))
+
+
 if __name__ == "__main__":
     unittest.main()
