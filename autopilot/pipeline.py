@@ -28,6 +28,7 @@ class Deps:
     media: Any = None
     image_model: str = ""
     image_budget: int = 0
+    character_reference: Any = None
     fallback_synth: Any = None
     voice_source: str = "configured"
     fallback_voice_source: str = "offline"
@@ -88,7 +89,7 @@ def run_generate(settings, store, deps, workdir, run_id=None, demo=False):
         if not demo:
             if deps.media and deps.image_model and deps.image_budget:
                 from .cinematic_media import generate_visuals
-                images = generate_visuals(deps.media, deps.image_model, script, queries, out / "ai", long=long, max_calls=deps.image_budget, log=lambda l,m: log(l,"footage",m))
+                images = generate_visuals(deps.media, deps.image_model, script, queries, out / "ai", long=long, max_calls=deps.image_budget, log=lambda l,m: log(l,"footage",m), character_reference=deps.character_reference)
                 clips = [image if image.get("path") else clip for image,clip in zip(images, clips)]
             from .commons_media import fill_missing
             if not deps.pexels:
@@ -127,7 +128,7 @@ def run_generate(settings, store, deps, workdir, run_id=None, demo=False):
                             thumb_text=choice["thumb_text"], title_issues=choice["issues"], description=desc, tags=tags, hook=hook["hook"], hook_score=hook["score"],
                             hook_formula=hook["formula"], script={"scenes": script["scenes"], "closing_line": script["closing_line"], "loop_line": script["loop_line"]},
                             credits=credits, video_info=info, visual_sources=[c.get("kind", "stock_video" if c.get("path") else "illustration") for c in clips], qa={"ok": qa_ok, "gap_seconds": dead["gap_seconds"], "visual": production.visual_report(clips, queries)}, files={"video": str(video), "thumb": str(thumb)},
-                            preview_url=None, error=None, script_source=source, voice_source=vo["source"])
+                            preview_url=None, error=None, script_source=source, voice_source=vo["source"], character_reference_shots=sum(bool(c.get("character_reference_used")) for c in clips))
     except Exception as ex:
         msg = redact(f"{type(ex).__name__}: {ex}"); log("error", stage, msg)
         return store.update(iid, status="failed", failed_stage=stage, error=msg)
