@@ -83,7 +83,7 @@ def run_generate(settings, store, deps, workdir, run_id=None, demo=False):
         log("info" if qa_ok else "warning", "voice", f"{len(sentences)} sentences, {vo['duration']:.1f}s narration, longest gap {dead['gap_seconds']:.2f}s")
 
         stage = "footage"
-        clips = footage.select_clips(deps.pexels, queries, durations, out / "clips", log=lambda l, m: log(l, "footage", m)) if deps.pexels \
+        clips = footage.select_clips(deps.pexels, queries, durations, out / "clips", log=lambda l, m: log(l, "footage", m), orientation="landscape" if long else "portrait") if deps.pexels \
             else [{"path": None, "video_id": None, "credit": None} for _ in queries]
         if not demo:
             if deps.media and deps.image_model and deps.image_budget:
