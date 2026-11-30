@@ -35,5 +35,22 @@ class SeoTests(unittest.TestCase):
         self.assertFalse(seo.chapters_valid(["00:00 A", "00:05 B", "01:00 C"]))               # each >= 10 s
 
 
+    def test_multilingual_query_coverage(self):
+        self.assertEqual(seo.query_test("पुराना किला", "रात की कहानी", ["किले का रहस्य", "पुराना किला", "कहानी"]), ["किले का रहस्य"])
+        self.assertEqual(seo.query_test("پرانا قلعہ", "رات کی کہانی", ["پرانا قلعہ", "خفیہ دروازہ"]), ["خفیہ دروازہ"])
+
+    def test_thumbnail_text_fits_both_aspect_ratios(self):
+        from PIL import Image, ImageDraw
+        from autopilot import thumbnail
+        for w,h in [(1080,1920),(1280,720)]:
+            d = ImageDraw.Draw(Image.new("RGB",(w,h)))
+            y = int(h * (.62 if h > w else .55))
+            available = int(h * .90) - y
+            for words in [["MYSTERIOUS","ABANDONED","FORTRESS"],["रहस्यमयी","पुराना","किला"]]:
+                font,lines = thumbnail._fit(d,words,int(w*.86),int(w*.16),max_height=available)
+                self.assertLessEqual(len(lines)*int(font.size*1.25),available)
+                self.assertTrue(all(d.textlength(line,font=font)<=int(w*.86) for line in lines))
+
+
 if __name__ == "__main__":
     unittest.main()
