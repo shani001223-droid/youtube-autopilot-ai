@@ -18,6 +18,8 @@ Every number below came from a command run in the build sandbox on 24-25 Nov 202
 
 - Cinematic motion update: eased zoom-in, zoom-out and pan for still frames, preserving 30 fps and shot duration. Six standalone FFmpeg renders of the matching filter expressions (three motions each in 180x320 and 320x180) succeeded locally and ffprobe confirmed 30 frames and correct dimensions in each. Added a repository integration test; new full CI pending. This is 2D camera motion on stills, not true 3D animation or a quality-approved video.
 
+- [CI run 46486070679](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/46486070679), head `367aab9a5aa7b0a6465752f2f94355ef55e48c90`: all 165 tests passed, including fixed-reference mocks and eased motion FFmpeg integration. Subsequent changes add original bass suspense accents at spaced scene boundaries, mixed into ducked background music, and brief dip-to-black transitions at selected cuts without changing shot duration. Two additional render/audio tests added; CI for these changes pending. No human sound or visual quality review performed.
+
 ## Test evidence
 | Check | Result |
 |---|---|
