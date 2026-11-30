@@ -10,7 +10,8 @@ Every number below came from a command run in the build sandbox on 24-25 Nov 202
 - [Hindi Shorts workflow 46142201473](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/46142201473), 28 Nov: the generation job completed successfully, 58 regression tests passed, Piper installed/cache restored, generation returned `awaiting_approval`, and preview/state steps passed. This is workflow evidence, not a human playback or quality approval.
 - That run had no Pexels API key or explicit Gemini TTS/image model configured. Do not describe its visuals as verified live Pexels footage or its narration as verified premium Gemini TTS. A real playable sample and its creative quality still need review.
 - Current generation workflow includes separate Hindi Shorts and English long-form profiles; this does not establish a successful English long-form end-to-end run. No public YouTube posting is authorized here.
-- Added multilingual title/thumbnail regression tests to the existing production test module on the development branch. GitHub CI for these new tests is pending.
+- Multilingual title/thumbnail regression test passed in [CI run 46456335260](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/46456335260), at head `eab9639fc059b47b2a45f77d506b461fe9dd8991`: 156 tests, all passed (110.235 s). This includes the new SEO assertions, but not the subsequent native media changes.
+- Subsequent development changes normalize malformed native media JSON/base64 and invalid/truncated speech WAV into recoverable `MediaError`; two new mocked regression tests added. CI for this subsequent head is not yet verified. No live provider or playable sample quality was verified by these changes.
 
 ## Test evidence
 | Check | Result |
