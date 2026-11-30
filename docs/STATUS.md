@@ -16,6 +16,8 @@ Every number below came from a command run in the build sandbox on 24-25 Nov 202
 - Stock search and file selection prefer landscape for English long-form and portrait for Shorts, with alternate orientation fallback. [CI run 46473153300](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/46473153300) passed 162 tests on PR #2 head `dd663b1941e0393fa9deab301327b6e4d7acdce4`; merged into main as `9f4d64316999b17862ff8b2d0702c2fe94ec7183`.
 - Next development change: optional `CHARACTER_LOCK_V1_PATH` for the local CLI preview profiles supplies the same explicitly selected reference to every native image request, records reference-shot count, normalizes reference images to JPEG, and skips native shots when a configured reference is missing or invalid. Two mocked tests added; CI pending. The actual approved asset is not available or verified, no user image was uploaded, and hosted runner reference provisioning is not configured. This is not proof of visual identity matching or 3D animation. Native image generation remains opt-in and may incur costs; no provider or paid flag enabled.
 
+- Cinematic motion update: eased zoom-in, zoom-out and pan for still frames, preserving 30 fps and shot duration. Six standalone FFmpeg renders of the matching filter expressions (three motions each in 180x320 and 320x180) succeeded locally and ffprobe confirmed 30 frames and correct dimensions in each. Added a repository integration test; new full CI pending. This is 2D camera motion on stills, not true 3D animation or a quality-approved video.
+
 ## Test evidence
 | Check | Result |
 |---|---|
