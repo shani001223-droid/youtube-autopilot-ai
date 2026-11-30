@@ -56,22 +56,38 @@ def _run(cmd, runner, cwd=None):
     if r.returncode != 0: raise RuntimeError("ffmpeg failed: " + (r.stderr or "")[-400:])
 
 
-def render_video(spec, voice, music, ass, out, workdir, runner=subprocess.run, music_volume=0.14, font_dir="/usr/share/fonts", width=W, height=H):
+def transition_args(args, duration, fade_in=False, fade_out=False):
+    """Short dip-to-black on selected cuts, without changing the narration timeline."""
+    fade = min(0.18, duration / 4)
+    if fade <= 0 or not (fade_in or fade_out):
+        return args
+    args = list(args)
+    i = args.index("-vf") + 1
+    if fade_in:
+        args[i] += f",fade=t=in:st=0:d={fade:.3f}"
+    if fade_out:
+        args[i] += f",fade=t=out:st={duration-fade:.3f}:d={fade:.3f}"
+    return args
+
+
+def render_video(spec, voice, music, ass, out, workdir, runner=subprocess.run, music_volume=0.14, font_dir="/usr/share/fonts", width=W, height=H, cinematic_transitions=False):
     wd = Path(workdir); wd.mkdir(parents=True, exist_ok=True); segs = []
     for i, it in enumerate(spec):
         seg = wd / f"seg_{i:02d}.mp4"
+        fade_in = cinematic_transitions and i > 0 and i % 3 == 0
+        fade_out = cinematic_transitions and i + 1 < len(spec) and (i + 1) % 3 == 0
         try:
             if not it.get("path"):
                 raise RuntimeError("missing scene asset")
             is_still = Path(it["path"]).suffix.lower() in {".jpg", ".jpeg", ".png"}
             args = still_segment_args if is_still else segment_args
-            _run(args(it["path"], it["duration"], seg, w=width, h=height, **({"motion": i} if is_still else {})), runner)
+            _run(transition_args(args(it["path"], it["duration"], seg, w=width, h=height, **({"motion": i} if is_still else {})), it["duration"], fade_in, fade_out), runner)
         except RuntimeError:
             from .illustration import draw_scene
             print(f"Warning: scene {i + 1} unavailable; rendering original illustration.", flush=True)
             still = wd / f"recovery_{i}.jpg"
             draw_scene(it.get("query", "foggy forest night"), still, i)
-            _run(still_segment_args(still, it["duration"], seg, w=width, h=height, motion=i), runner)
+            _run(transition_args(still_segment_args(still, it["duration"], seg, w=width, h=height, motion=i), it["duration"], fade_in, fade_out), runner)
         segs.append(seg)
     lst = wd / "concat.txt"; lst.write_text("".join(f"file '{p.resolve()}'\n" for p in segs))
     joined = wd / "joined.mp4"; _run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", str(joined)], runner)
