@@ -18,15 +18,15 @@ def extract_frame(video, at, out, runner=subprocess.run):
     if r.returncode != 0 or not os.path.exists(out): raise RuntimeError("frame extraction failed: " + (r.stderr or "")[-200:])
 
 
-def _fit(draw, words, width, start):
-    for size in range(start, 40, -6):
+def _fit(draw, words, width, start, max_height=None):
+    for size in range(max(12, start), 11, -4):
         f = find_font(size, hindi=any('\u0900' <= c <= '\u097f' for word in words for c in word)); lines, cur = [], ""
         for w in words:
             t = (cur + " " + w).strip()
             if draw.textlength(t, font=f) <= width or not cur: cur = t
             else: lines.append(cur); cur = w
         lines.append(cur)
-        if len(lines) <= 3 and all(draw.textlength(l, font=f) <= width for l in lines): return f, lines
+        if len(lines) <= 3 and all(draw.textlength(l, font=f) <= width for l in lines) and (max_height is None or len(lines) * int(f.size * 1.25) <= max_height): return f, lines
     return f, lines
 
 
@@ -37,7 +37,12 @@ def make_thumbnail(frame, text, out, size=(1080, 1920)):
     for y in range(H): shade.putpixel((0, y), int(170 * (y / H) ** 1.5))
     img = Image.composite(Image.new("RGB", (W, H), (0, 0, 0)), img, shade.resize((W, H)))
     d = ImageDraw.Draw(img); words = text.upper().split()[:3]
-    f, lines = _fit(d, words, int(W * 0.86), int(W * 0.16)); lh = int(f.size * 1.15); y = int(H * 0.62) if H > W else int(H * 0.55)
+    if not words:
+        img.save(out, "JPEG", quality=90)
+        return
+    y = int(H * 0.62) if H > W else int(H * 0.55)
+    f, lines = _fit(d, words, int(W * 0.86), int(W * 0.16), max_height=int(H * 0.90) - y)
+    lh = int(f.size * 1.25)
     for line in lines:
         x = (W - d.textlength(line, font=f)) / 2
         d.text((x, y), line, font=f, fill=(240, 240, 240), stroke_width=max(4, f.size // 14), stroke_fill=(0, 0, 0)); y += lh
