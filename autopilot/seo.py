@@ -29,12 +29,16 @@ def clean_tags(tags, max_tags=15, budget=450):
     return out
 
 
-def _words(text): return {w for w in re.findall(r"[a-z0-9']+", text.lower()) if w not in STOP and w not in GENERIC}
+LOCAL_STOP = {"का", "की", "के", "में", "और", "से", "को", "है", "कहानी", "कहानियां", "کا", "کی", "کے", "میں", "اور", "سے", "کو", "ہے", "کہانی"}
+
+
+def _words(text):
+    return set(titlelint.words(text)) - STOP - GENERIC - LOCAL_STOP
 
 
 def query_test(title, description, queries):
     have = _words(title + " " + " ".join(description.splitlines()[:2]))
-    return [q for q in queries if not _words(q) <= have]
+    return [q for q in queries if _words(q) and not _words(q) <= have]
 
 
 def build_description(script, title, credits, settings, chapters=None):
