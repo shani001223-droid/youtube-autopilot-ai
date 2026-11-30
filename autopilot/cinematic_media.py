@@ -23,13 +23,31 @@ class GeminiMedia:
             raise MediaError("Media provider connection failed") from None
         if response.status_code != 200:
             raise MediaError(f"Media provider HTTP {response.status_code}")
-        for candidate in response.json().get("candidates", []):
-            for part in candidate.get("content", {}).get("parts", []):
-                data = part.get("inlineData") or {}
-                mime = data.get("mimeType", "")
-                if mime.startswith(kind + "/") and data.get("data"):
-                    return mime, base64.b64decode(data["data"], validate=True)
-        raise MediaError("No requested media in response")
+        try:
+            payload = response.json()
+        except ValueError:
+            raise MediaError("Invalid media provider JSON") from None
+        if not isinstance(payload, dict) or not isinstance(payload.get("candidates"), list):
+            raise MediaError("Invalid media provider response")
+        for candidate in payload["candidates"]:
+            if not isinstance(candidate, dict):
+                continue
+            content = candidate.get("content")
+            if not isinstance(content, dict) or not isinstance(content.get("parts"), list):
+                continue
+            for part in content["parts"]:
+                if not isinstance(part, dict):
+                    continue
+                data = part.get("inlineData")
+                if not isinstance(data, dict):
+                    continue
+                mime, encoded = data.get("mimeType"), data.get("data")
+                if isinstance(mime, str) and mime.startswith(kind + "/") and isinstance(encoded, str) and encoded:
+                    try:
+                        return mime, base64.b64decode(encoded, validate=True)
+                    except (ValueError, TypeError):
+                        continue
+        raise MediaError("No usable requested media in response")
 
     def speech(self, model, language, voice="Charon"):
         def synth(text, out):
@@ -40,9 +58,15 @@ class GeminiMedia:
             if len(audio) < 4800 or len(audio) % 2:
                 raise MediaError("Unusable narration audio")
             if audio[:4] == b"RIFF":
-                with wave.open(io.BytesIO(audio), "rb") as w:
-                    if w.getnchannels() != 1 or w.getsampwidth() != 2 or w.getframerate() != 24000:
-                        raise MediaError("Unexpected speech WAV format")
+                try:
+                    with wave.open(io.BytesIO(audio), "rb") as w:
+                        if w.getnchannels() != 1 or w.getsampwidth() != 2 or w.getframerate() != 24000:
+                            raise MediaError("Unexpected speech WAV format")
+                        frames = w.getnframes()
+                        if frames < 2400 or len(w.readframes(frames)) != frames * 2:
+                            raise MediaError("Incomplete speech WAV data")
+                except (wave.Error, EOFError):
+                    raise MediaError("Invalid speech WAV container") from None
                 Path(out).write_bytes(audio)
             else:
                 if not (mime.startswith("audio/L16") or mime.startswith("audio/pcm")):
