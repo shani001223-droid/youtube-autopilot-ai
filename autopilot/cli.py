@@ -78,11 +78,17 @@ def main(argv=None, env=None):
             speech_model = env.get("GEMINI_TTS_MODEL", "").strip() if a.profile != "legacy" else ""
             image_model = env.get("GEMINI_IMAGE_MODEL", "").strip() if a.profile != "legacy" and env.get("ALLOW_PAID_IMAGE_API") == "true" else ""
             synth = tts.hindi_preview_synth if v["model"] == "hi-preview-espeak" else tts.piper_synth(v["model"], "voices", allow_noncommercial=v["allow_noncommercial"], length_scale=v["length_scale"])
+            offline_source = "espeak_preview" if v["model"] == "hi-preview-espeak" else "piper"
+            fallback_synth = None
+            voice_source = offline_source
             if speech_model and media:
+                fallback_synth = synth
                 synth = media.speech(speech_model, "Hindi" if a.profile == "hindi_shorts" else "English")
+                voice_source = "gemini_tts"
             deps = pipeline.Deps(llm=llm,
                                  pexels=PexelsClient(env["PEXELS_API_KEY"]) if env.get("PEXELS_API_KEY") else None, yt=_yt(env),
                                  synth_fn=synth, rng=random.Random(), now=now, media=media, image_model=image_model,
+                                 fallback_synth=fallback_synth, voice_source=voice_source, fallback_voice_source=offline_source,
                                  image_budget=min(8, max(0, int(env.get("AI_IMAGE_MAX_CALLS", "0") or "0"))))
         item = pipeline.run_generate(settings, store, deps, a.workdir, demo=a.demo)
         if item is None: _out(ITEM_ID="", STATUS="skipped"); return 0
