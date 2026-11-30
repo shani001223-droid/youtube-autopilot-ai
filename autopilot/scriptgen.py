@@ -30,7 +30,7 @@ def choose_hook(hooks):
     for h in hooks:
         parts, verdict, name, hits = hookscore.score(h)
         rows.append({"hook": h, "verdict": verdict, "band": hookscore.band(verdict), "formula": name, "properties": parts})
-    rows.sort(key=lambda r: -r["verdict"])
+    rows.sort(key=lambda r: (len(r["hook"].split()) > 30, -r["verdict"]))
     return {"hook": rows[0]["hook"], "score": rows[0]["verdict"], "band": rows[0]["band"], "formula": rows[0]["formula"], "ranking": rows}
 
 
@@ -75,19 +75,20 @@ def validate_script(script, settings):
     target = words_for_seconds(c["long_target_minutes"] * 60 if long else c["short_target_seconds"])
     n = _spoken_words(script)
     if not 0.65 * target <= n <= 1.4 * target: e.append(f"spoken words {n}; target about {target} (allowed {int(.65 * target)}-{int(1.4 * target)})")
-    if script["hooks"] and len(script["hooks"][0].split()) > 30: e.append("first hook is too long to land in 10 seconds")
+    if script["hooks"] and all(len(h.split()) > 30 for h in script["hooks"]): e.append("all hooks are too long to land in the opening")
     text = " ".join(s["narration"] for s in script["scenes"]) + " " + script["closing_line"] + " " + script["loop_line"]
+    safety_text = " ".join(script["hooks"]) + " " + text
     if settings.get("profile") == "hindi_shorts" and len(re.findall(r"[\u0900-\u097f]", text)) < len(re.findall(r"[A-Za-z]", text)):
         e.append("Hindi narration must use Devanagari, not English")
     if settings.get("profile") in ("hindi_shorts", "english_long"):
         queries = [s["visual_query"].strip().casefold() for s in script["scenes"]]
         if len(set(queries)) != len(queries): e.append("each scene needs a distinct visual query")
     for rx, label in BANNED:
-        if rx.search(text): e.append(f"banned content: {label}")
-    for sent in re.split(r"(?<=[.!?])\s+", text):
+        if rx.search(safety_text): e.append(f"banned content: {label}")
+    for sent in re.split(r"(?<=[.!?।])\s+", safety_text):
         if CHILD.search(sent) and VIOLENT.search(sent): e.append("banned content: violence involving a child"); break
     for t in settings["niche"]["banned_topics"]:
-        if t.strip() and t.lower() in text.lower(): e.append(f"banned topic '{t}' appears in the story")
+        if t.strip() and t.lower() in safety_text.lower(): e.append(f"banned topic '{t}' appears in the story")
     return e
 
 
@@ -112,7 +113,7 @@ def build_script_prompt(settings, topic, variety):
     language = "natural spoken Hindi in Devanagari" if n.get("language") == "hi" else "natural spoken English"
     format_name = "horizontal long-form" if long else "vertical short-form"
     scene_count = "24-40" if long else "5-8"
-    pacing = "Build three escalating acts, with a new clue or reversal every 30-45 seconds; resolve the central mystery." if long else "Open immediately, escalate every scene, and land a surprising but earned final twist."
+    pacing = "Build three escalating acts, with a new clue or reversal every 30-45 seconds; resolve the central mystery." if long else "Open immediately, put a concrete mystery in the first 2-3 seconds, reveal a new clue or consequence in each scene, and land a surprising but earned final twist. Avoid greetings, recaps and empty suspense."
     return f"""[task:script]
 You write original {n['name']} for a {format_name} video channel. Audience: {n['audience']}. Tone: {n['tone']}.
 TOPIC: {topic.get('topic')} | PREMISE: {topic.get('premise')} | ANGLE: {topic.get('angle')}
