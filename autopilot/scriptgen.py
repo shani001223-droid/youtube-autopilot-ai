@@ -39,8 +39,8 @@ def pick_variety(settings, history, insights, rng):
     subs = [s for s in settings["niche"]["subgenres"] if s != last.get("subgenre")] or settings["niche"]["subgenres"]
     recent_structs = {(h.get("variety") or {}).get("structure") for h in history[-2:]}
     structs = [s for s in STRUCTURES if s not in recent_structs] or STRUCTURES
-    return {"subgenre": improve.pick_subgenre(subs, insights, rng), "structure": rng.choice(structs),
-            "visual_style": rng.choice(VISUAL_STYLES), "music_mood": rng.choice(MUSIC_MOODS)}
+    return {"subgenre": improve.pick_subgenre(subs, insights, rng), "structure": improve.pick_trait(structs, insights, "structure", rng),
+            "visual_style": improve.pick_trait(VISUAL_STYLES, insights, "visual_style", rng), "music_mood": rng.choice(MUSIC_MOODS)}
 
 
 def normalize_script(raw):
