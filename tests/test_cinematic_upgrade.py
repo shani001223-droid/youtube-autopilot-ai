@@ -60,5 +60,23 @@ class CinematicUpgradeTests(unittest.TestCase):
                     stream = json.loads(result.stdout)["streams"][0]
                     self.assertEqual((stream["width"],stream["height"],int(stream["nb_frames"])),(w,h,30))
 
+
+    def test_dip_transition_preserves_frame_count(self):
+        import shutil, subprocess, tempfile, json
+        from pathlib import Path
+        from PIL import Image
+        if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+            self.skipTest("FFmpeg not installed")
+        with tempfile.TemporaryDirectory() as d:
+            src = Path(d)/"src.jpg"; Image.new("RGB",(640,640),"white").save(src)
+            dest = Path(d)/"fade.mp4"
+            args = render.still_segment_args(src,1,dest,w=180,h=320)
+            faded = render.transition_args(args,1,True,True)
+            self.assertEqual(render.transition_args(args,1),args)
+            subprocess.run(faded,check=True,capture_output=True,timeout=30)
+            result = subprocess.run(["ffprobe","-v","error","-show_entries",
+                "stream=nb_frames","-of","json",str(dest)],check=True,capture_output=True,text=True)
+            self.assertEqual(int(json.loads(result.stdout)["streams"][0]["nb_frames"]),30)
+
 if __name__ == "__main__":
     unittest.main()
