@@ -37,5 +37,28 @@ class CinematicUpgradeTests(unittest.TestCase):
             filters.append(args[args.index("-vf")+1])
         self.assertEqual(len(set(filters)), 3)
 
+
+    def test_eased_camera_motion_renders_both_profiles(self):
+        import shutil, subprocess, tempfile, json
+        from pathlib import Path
+        from PIL import Image, ImageDraw
+        if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+            self.skipTest("FFmpeg not installed")
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            image = Image.new("RGB", (640,640), "navy")
+            ImageDraw.Draw(image).rectangle((100,200,400,500), fill="orange")
+            src = root / "image.jpg"; image.save(src)
+            for w,h in [(180,320),(320,180)]:
+                for motion in range(3):
+                    dest = root / f"{w}-{motion}.mp4"
+                    args = render.still_segment_args(src,1,dest,w=w,h=h,motion=motion)
+                    subprocess.run(args,check=True,capture_output=True,timeout=30)
+                    result = subprocess.run(["ffprobe","-v","error","-show_entries",
+                        "stream=width,height,nb_frames","-of","json",str(dest)],
+                        check=True,capture_output=True,text=True,timeout=10)
+                    stream = json.loads(result.stdout)["streams"][0]
+                    self.assertEqual((stream["width"],stream["height"],int(stream["nb_frames"])),(w,h,30))
+
 if __name__ == "__main__":
     unittest.main()
