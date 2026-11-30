@@ -28,6 +28,8 @@ Every number below came from a command run in the build sandbox on 24-25 Nov 202
 
 - [CI run 46489158222](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/46489158222) succeeded on head `54ae4ed0446be57e3eb35926a9eb6ff8506d1f17`: 174 tests passed. Subsequent updates deduplicate retention records and exclude demo, nonfinite and zero-view data; structure and visual-style preferences now use measured trait rankings when available, preserving exploration. Competitor discovery can rank observed views relative to a same-channel search sample of at least five videos, not a representative channel baseline. Urdu topic novelty uses Unicode tokenization. Three mocked regression tests added; CI pending. No live channel analytics, competitor data or retention improvement established by this change.
 
+- Mobile dashboard update: per-profile queue filtering and generation controls, actual voice source and character-reference shot metadata, explicit preview confirmation, no approve button for missing/unsafe preview URL, and legacy-only non-demo sample control. Two JS helper tests and updated mocked mobile-browser test added; execution pending. Dashboard UI does not authorize public posting or prove real YouTube uploads.
+
 ## Test evidence
 | Check | Result |
 |---|---|
