@@ -20,6 +20,8 @@ Every number below came from a command run in the build sandbox on 24-25 Nov 202
 
 - [CI run 46486070679](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/46486070679), head `367aab9a5aa7b0a6465752f2f94355ef55e48c90`: all 165 tests passed, including fixed-reference mocks and eased motion FFmpeg integration. Subsequent changes add original bass suspense accents at spaced scene boundaries, mixed into ducked background music, and brief dip-to-black transitions at selected cuts without changing shot duration. Two additional render/audio tests added; CI for these changes pending. No human sound or visual quality review performed.
 
+- Caption update: word groups stop at sentence boundaries and narration gaps, including Hindi danda and Urdu question punctuation; English long-form uses wider, calmer highlight groups while Shorts retain pop animation. Two new subtitle regression tests added. Word timing is still estimated, not speech-aligned. CI pending; no claim of human readability or retention improvement yet.
+
 ## Test evidence
 | Check | Result |
 |---|---|
