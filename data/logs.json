@@ -1468,5 +1468,12 @@
   "stage": "render",
   "message": "GateError: Rendered video failed resolution/audio/duration quality gate",
   "run": "20261201082702"
+ },
+ {
+  "t": "2026-12-01T08:28:44Z",
+  "level": "info",
+  "stage": "publish",
+  "message": "rejected",
+  "run": "20261128-115642-724d"
  }
 ]

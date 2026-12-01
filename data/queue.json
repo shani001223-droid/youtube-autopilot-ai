@@ -1236,7 +1236,7 @@
   "error": "GateError: Rendered video failed resolution/audio/duration quality gate"
  },
  {
-  "status": "awaiting_approval",
+  "status": "rejected",
   "mode": "short",
   "profile": "hindi_shorts",
   "language": "hi",
@@ -1356,10 +1356,10 @@
    "video": "out/20261128-115642-724d/video.mp4",
    "thumb": "out/20261128-115642-724d/thumb.jpg"
   },
-  "preview_url": "https://github.com/shani001223-droid/youtube-autopilot-ai/releases/download/preview-20261128-115642-724d/video.mp4",
+  "preview_url": null,
   "error": null,
   "script_source": "gemini",
-  "thumb_url": "https://github.com/shani001223-droid/youtube-autopilot-ai/releases/download/preview-20261128-115642-724d/thumb.jpg"
+  "thumb_url": null
  },
  {
   "status": "failed",
