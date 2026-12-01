@@ -1370,5 +1370,103 @@
   "stage": "seo",
   "message": "12 tags; description 1683 chars; uncovered queries: ['small-town secrets story']",
   "run": "20261128115642"
+ },
+ {
+  "t": "2026-12-01T08:27:06Z",
+  "level": "info",
+  "stage": "research",
+  "message": "topic 'The Echoes of the 4th Floor Fire Escape' | urban mystery | two timelines that collide | 0 trend titles",
+  "run": "20261201082702"
+ },
+ {
+  "t": "2026-12-01T08:27:09Z",
+  "level": "info",
+  "stage": "script",
+  "message": "7 scenes; hook score 45 (WEAK, Unclassified)",
+  "run": "20261201082702"
+ },
+ {
+  "t": "2026-12-01T08:27:19Z",
+  "level": "info",
+  "stage": "voice",
+  "message": "10 sentences, 63.4s narration, longest gap 0.00s",
+  "run": "20261201082702"
+ },
+ {
+  "t": "2026-12-01T08:27:19Z",
+  "level": "warning",
+  "stage": "footage",
+  "message": "PEXELS_API_KEY missing; using keyless licensed media search",
+  "run": "20261201082702"
+ },
+ {
+  "t": "2026-12-01T08:27:21Z",
+  "level": "info",
+  "stage": "footage",
+  "message": "Scene 1: commons_photo",
+  "run": "20261201082702"
+ },
+ {
+  "t": "2026-12-01T08:27:22Z",
+  "level": "info",
+  "stage": "footage",
+  "message": "Scene 2: commons_photo",
+  "run": "20261201082702"
+ },
+ {
+  "t": "2026-12-01T08:27:23Z",
+  "level": "info",
+  "stage": "footage",
+  "message": "Scene 3: commons_video",
+  "run": "20261201082702"
+ },
+ {
+  "t": "2026-12-01T08:27:25Z",
+  "level": "info",
+  "stage": "footage",
+  "message": "Scene 4: commons_photo",
+  "run": "20261201082702"
+ },
+ {
+  "t": "2026-12-01T08:27:27Z",
+  "level": "warning",
+  "stage": "footage",
+  "message": "Scene 5: original animated illustration (no stock available)",
+  "run": "20261201082702"
+ },
+ {
+  "t": "2026-12-01T08:27:28Z",
+  "level": "warning",
+  "stage": "footage",
+  "message": "Scene 6: original animated illustration (no stock available)",
+  "run": "20261201082702"
+ },
+ {
+  "t": "2026-12-01T08:27:29Z",
+  "level": "info",
+  "stage": "footage",
+  "message": "Scene 7: commons_photo",
+  "run": "20261201082702"
+ },
+ {
+  "t": "2026-12-01T08:27:29Z",
+  "level": "info",
+  "stage": "footage",
+  "message": "1/7 moving stock clips; 4 animated licensed photos; 2 original illustrated scenes",
+  "run": "20261201082702"
+ },
+ {
+  "t": "2026-12-01T08:28:24Z",
+  "level": "info",
+  "stage": "render",
+  "message": "1080x1920 64.0s audio=True",
+  "run": "20261201082702"
+ },
+ {
+  "t": "2026-12-01T08:28:24Z",
+  "level": "error",
+  "stage": "render",
+  "message": "GateError: Rendered video failed resolution/audio/duration quality gate",
+  "run": "20261201082702"
  }
 ]
