@@ -90,3 +90,11 @@ now guarded by an output check); captions burned into thumbnails; clipped nav ta
 - Corrected both source expressions and added `tests/test_cinematic_media_contract.py`: mocked PCM responses verify a 24 kHz WAV is written and a 16 kHz response is rejected. These tests are committed but have **not yet been executed** in this run.
 - Commits on the existing PR branch: `b6015b7b`, `7bb3b0c6`, `cd567c55`. Existing PR #3 reused; no new PR or force push.
 - The previously inspected PR-head CI run `47000648210` succeeded before these commits; it does not validate this new head. Fresh CI is required. No live TTS provider call, voice-quality check, playable preview, or publishing action occurred.
+
+
+## 3 Dec 2026 — CI regression fixture correction (PR #3)
+
+- Fresh CI run [47025523776](https://github.com/shani001223-droid/youtube-autopilot-ai/actions/runs/47025523776) failed in test_pcm_sample_rate_is_parsed_and_written: the test fixture used escaped text \\x00\\x00 instead of two actual zero bytes, so the generated WAV contained 9,600 frames rather than the asserted 2,400. The failure was in the test fixture, not evidence of a provider failure.
+- Corrected the fixture to use actual PCM zero bytes and assert the actual newline in the narration prompt. The 16 kHz rejection fixture was corrected too.
+- Commit: 9215e7c0 on the existing PR #3 branch. No new PR, no force push.
+- Verification state: corrected test has not yet been executed; a fresh CI run for the new head is required. This does not verify a live TTS provider, audio quality, playable preview, or character asset. Public publishing remains locked.
