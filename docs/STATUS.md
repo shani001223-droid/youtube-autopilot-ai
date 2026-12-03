@@ -74,3 +74,11 @@ retention report, insights, audit, comment triage, sample-approval and public-sw
 ## Bugs found and fixed during the build (so you know the checks are real)
 Wrong JSON key from the swipe skill; 127 MB demo video (27 Mbps grain) now capped at 5 Mbps; a commented-out thumbnail call (caught by running the tests,
 now guarded by an output check); captions burned into thumbnails; clipped nav tab on narrow phones; queue ordering depended on array order; misleading "pull down to refresh" copy.
+
+## 3 Dec 2026 development receipt
+
+- Re-inspected the default `main` README and STATUS plus the open development PR branch. PR #3 remains the only open PR returned by the repository-scoped search; PR #1 was not returned as open.
+- Fixed a concrete invalid-reference recovery gap in `autopilot/cinematic_media.py`: Pillow/parser `SyntaxError` is now handled alongside filesystem and image validation errors, so a malformed configured character reference returns licensed-media fallback instead of aborting generation.
+- Added `tests/test_character_reference_recovery.py`, a mocked regression test that forces `Image.open` to raise `SyntaxError` and asserts the AI-image provider is not called, fallback slots remain empty for licensed-media selection, and a warning is logged.
+- Change commits on the existing PR branch: `22644d80` (fix) and `43aae6af` (regression test). No force push and no new PR.
+- **Verification state:** test added but not executed in this environment; CI for the new head is pending/not yet inspected. This is not evidence of a real provider call, character asset availability, or a playable video. Public publishing remains locked.
