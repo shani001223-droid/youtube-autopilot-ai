@@ -82,3 +82,11 @@ now guarded by an output check); captions burned into thumbnails; clipped nav ta
 - Added `tests/test_character_reference_recovery.py`, a mocked regression test that forces `Image.open` to raise `SyntaxError` and asserts the AI-image provider is not called, fallback slots remain empty for licensed-media selection, and a warning is logged.
 - Change commits on the existing PR branch: `22644d80` (fix) and `43aae6af` (regression test). No force push and no new PR.
 - **Verification state:** test added but not executed in this environment; CI for the new head is pending/not yet inspected. This is not evidence of a real provider call, character asset availability, or a playable video. Public publishing remains locked.
+
+
+## 3 Dec 2026 — native speech contract repair (PR #3)
+
+- Fresh PR-head inspection found two escaped-string regressions in `autopilot/cinematic_media.py`: the TTS prompt contained a literal backslash-n rather than a line break, and the PCM sample-rate regex matched a literal backslash-d rather than digits. This could skip the intended sample-rate validation and send a malformed prompt.
+- Corrected both source expressions and added `tests/test_cinematic_media_contract.py`: mocked PCM responses verify a 24 kHz WAV is written and a 16 kHz response is rejected. These tests are committed but have **not yet been executed** in this run.
+- Commits on the existing PR branch: `b6015b7b`, `7bb3b0c6`, `cd567c55`. Existing PR #3 reused; no new PR or force push.
+- The previously inspected PR-head CI run `47000648210` succeeded before these commits; it does not validate this new head. Fresh CI is required. No live TTS provider call, voice-quality check, playable preview, or publishing action occurred.
