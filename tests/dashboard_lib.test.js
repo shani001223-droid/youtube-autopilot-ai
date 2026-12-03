@@ -29,4 +29,21 @@ t("weekPlan: 7 shorts and two longs, starts Monday", () => {
 });
 t("statusLabel knows every pipeline status", () => ["generating", "awaiting_approval", "approved_manual", "uploaded_private", "scheduled", "published", "rejected", "failed"].forEach(s => assert(L.statusLabel(s) && L.statusLabel(s) !== s)));
 t("ago formats", () => assert.strictEqual(L.ago("2026-11-25T10:00:00Z", new Date("2026-11-25T12:30:00Z")), "2 h ago"));
+
+t("channel queue filters and labels", () => {
+  const items = [{id:"old"},{id:"hi",profile:"hindi_shorts"},{id:"en",profile:"english_long"}];
+  assert.deepStrictEqual(L.filterQueue(items,"english_long").map(x=>x.id),["en"]);
+  assert.deepStrictEqual(L.filterQueue(items,"legacy").map(x=>x.id),["old"]);
+  assert.strictEqual(L.filterQueue(items,"all").length,3);
+  assert.strictEqual(L.profileLabel("hindi_shorts"),"Hindi / Urdu Shorts");
+});
+t("approval requires a safe preview and legacy sample cannot be demo or another channel", () => {
+  const item = {status:"awaiting_approval",preview_url:"https://github.com/o/r/releases/download/t/video.mp4"};
+  assert(L.canApprove(item));
+  assert(!L.canApprove({...item,preview_url:"javascript:alert(1)"}));
+  assert(!L.canApprove({...item,preview_url:null}));
+  assert(L.canApproveSample({status:"approved_manual"}));
+  assert(!L.canApproveSample({status:"approved_manual",demo:true}));
+  assert(!L.canApproveSample({status:"approved_manual",profile:"english_long"}));
+});
 console.log(`${n} dashboard helper tests passed`);

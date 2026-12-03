@@ -19,6 +19,21 @@ class MusicTests(unittest.TestCase):
         self.assertNotEqual(a, b)
 
 
+    def test_scene_sound_accents_render_and_preserve_duration(self):
+        import wave
+        self.assertEqual(music.scene_cue_times([1,2,3,4,5]), [3.0,10.0])
+        with tempfile.TemporaryDirectory() as d:
+            plain = os.path.join(d,"plain.wav")
+            accented = os.path.join(d,"accented.wav")
+            music.make_ambient(8,plain,seed=3)
+            music.make_ambient(8,accented,seed=3,cue_times=[3])
+            with wave.open(plain,"rb") as a, wave.open(accented,"rb") as b:
+                self.assertEqual(a.getnframes(),b.getnframes())
+                self.assertEqual(b.getframerate(),44100)
+                a.setpos(3*44100); b.setpos(3*44100)
+                self.assertNotEqual(a.readframes(22050),b.readframes(22050))
+
+
 class SubtitleTests(unittest.TestCase):
     tl = [{"text": "It was dark.", "start": 0.0, "end": 1.2}, {"text": "Nobody answered the door.", "start": 1.5, "end": 3.5}]
 
@@ -41,6 +56,23 @@ class SubtitleTests(unittest.TestCase):
         ass = subtitles.build_ass(subtitles.word_timings(tl))
         self.assertEqual(ass.count("Dialogue:"), 3); self.assertIn("PlayResX: 1080", ass); self.assertIn("PlayResY: 1920", ass)
         self.assertNotIn("{hello}", ass)
+
+
+    def test_caption_groups_respect_hindi_sentence_boundaries(self):
+        tl = [{"text":"पुराना किला।","start":0,"end":1},
+              {"text":"रात का रहस्य","start":1.1,"end":2.5}]
+        chunks = subtitles.chunk_words(subtitles.word_timings(tl), max_words=6, max_chars=100)
+        self.assertEqual([[w["word"] for w in c] for c in chunks],
+                         [["पुराना","किला।"],["रात","का","रहस्य"]])
+
+    def test_long_caption_style_avoids_pop_animation(self):
+        words = subtitles.word_timings([{"text":"The old castle was silent","start":0,"end":2}])
+        short = subtitles.build_ass(words)
+        long = subtitles.build_ass(words, width=1920, height=1080, cinematic_long=True)
+        self.assertIn(r"\fscx112",short)
+        self.assertIn(r"\1c&H3AA6E0&",long)
+        self.assertNotIn(r"\fscx112",long)
+        self.assertIn("THE OLD CASTLE WAS SILENT", subtitles._clean("The old castle was silent"))
 
 
 class QATests(unittest.TestCase):

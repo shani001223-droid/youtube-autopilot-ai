@@ -28,7 +28,27 @@ YOU = re.compile(r"\b(you|your|you're|youre|yourself)\b", re.I)
 STAKE = re.compile(r"\b(lose|lost|wasting|waste|quit|fail|broke|cost|risk|before|stop|never|die|dying|dead)\b", re.I)
 CURIOSITY = re.compile(r"\b(why|how|what|which|until|before|but|nobody|almost|except|reason|actually)\b", re.I)
 
-def words(t): return re.findall(r"[a-z0-9'%$.]+", t.lower())
+def words(t):
+    if re.search(r"[\u0900-\u097f]", t):
+        return t.split()
+    return re.findall(r"[a-z0-9'%$.]+", t.lower())
+
+def hindi_properties(t):
+    """Language-aware heuristic, not a measured retention prediction."""
+    tokens = {w.strip(".,!?।॥:;\"'") for w in t.split()}
+    def count(terms): return len(tokens.intersection(terms))
+    address_hits = count({"तुम", "तुम्हें", "तुम्हारे", "आप", "आपको", "आपके", "सोचो", "कल्पना"})
+    curiosity_hits = count({"क्यों", "कैसे", "क्या", "कौन", "लेकिन", "मगर", "अचानक", "किसने", "रहस्य"})
+    stakes_hits = count({"खतरा", "खतरे", "डर", "गायब", "खो", "बच", "आखिरी", "मौत", "कभी", "फँस"})
+    concrete = bool(re.search(r"\d", t))
+    objects = count({"दरवाजा", "दरवाज़ा", "घड़ी", "कमरा", "किला", "चाबी", "पत्र", "रेडियो", "तस्वीर", "आवाज़"})
+    return {
+        "SPECIFICITY": min(100, 34 + 22*concrete + 12*objects),
+        "ADDRESS": min(100, 26 + 30*address_hits),
+        "STAKES": min(100, 22 + 24*stakes_hits + 14*concrete),
+        "CURIOSITY": min(100, 24 + 17*curiosity_hits + 18*t.strip().endswith("?")),
+        "BREVITY": brevity(t),
+    }
 
 def specificity(t):
     w = words(t)
@@ -76,10 +96,11 @@ def classify(t):
     return (best["name"] if best else "Unclassified"), hits
 
 def score(t):
-    parts = {n: fn(t) for n, fn in PROPS}
+    hindi = bool(re.search(r"[\u0900-\u097f]", t))
+    parts = hindi_properties(t) if hindi else {n: fn(t) for n, fn in PROPS}
     vals = list(parts.values())
     verdict = round(0.6 * (sum(vals) / len(vals)) + 0.4 * min(vals))
-    name, hits = classify(t)
+    name, hits = ("Hindi heuristic", 0) if hindi else classify(t)
     return parts, verdict, name, hits
 
 def band(v): return "STRONG" if v >= 72 else "WORKABLE" if v >= 55 else "WEAK"

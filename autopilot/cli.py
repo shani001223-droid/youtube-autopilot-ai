@@ -89,6 +89,7 @@ def main(argv=None, env=None):
                                  pexels=PexelsClient(env["PEXELS_API_KEY"]) if env.get("PEXELS_API_KEY") else None, yt=_yt(env),
                                  synth_fn=synth, rng=random.Random(), now=now, media=media, image_model=image_model,
                                  fallback_synth=fallback_synth, voice_source=voice_source, fallback_voice_source=offline_source,
+                                 character_reference=env.get("CHARACTER_LOCK_V1_PATH") if a.profile != "legacy" else None,
                                  image_budget=min(8, max(0, int(env.get("AI_IMAGE_MAX_CALLS", "0") or "0"))))
         item = pipeline.run_generate(settings, store, deps, a.workdir, demo=a.demo)
         if item is None: _out(ITEM_ID="", STATUS="skipped"); return 0

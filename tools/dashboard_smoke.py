@@ -55,6 +55,7 @@ def main():
 
         n = page.locator("article.card").count(); assert n == 4, f"expected 4 cards, got {n}"
         assert page.evaluate("window.__pwned") is None, "XSS: script ran from repo data"
+        assert page.locator("article.card").last.locator("button[data-a=approve]").is_disabled()
         assert page.locator("video").count() == 2, "unsafe preview URL must not become a <video>"
         page.screenshot(path=f"{SHOTS}/queue.png")
         page.locator("article.card").first.locator("button[data-a=approve]").click(); page.wait_for_timeout(200)
@@ -68,7 +69,10 @@ def main():
         page.click("#auto"); page.wait_for_timeout(300)
         put = [s for s in seen if s[0] == "PUT" and s[1] == "settings.json"][-1]; saved = json.loads(base64.b64decode(put[2]["content"]))
         assert saved["automation"]["enabled"] is False and put[2]["sha"] == "sha-settings.json", put
-        page.click("#demo"); page.wait_for_timeout(200); assert ("DISPATCH", "generate.yml", {"demo": "true"}) in seen
+        assert page.locator("article.card").count() == 0
+        page.click("#demo"); page.wait_for_timeout(200); assert ("DISPATCH", "generate.yml", {"demo": "true", "profile": "hindi_shorts"}) in seen
+        page.select_option("#makeProfile", "english_long"); page.click("#run"); page.wait_for_timeout(200)
+        assert ("DISPATCH", "generate.yml", {"demo": "false", "profile": "english_long"}) in seen
 
         page.click("nav [data-t=niche]"); page.wait_for_selector("#nt"); page.fill("#nt", "quiet dread, no gore"); page.click("#save"); page.wait_for_timeout(300)
         saved = json.loads(base64.b64decode([s for s in seen if s[0] == "PUT"][-1][2]["content"]))

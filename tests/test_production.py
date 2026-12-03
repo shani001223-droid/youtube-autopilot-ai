@@ -130,3 +130,29 @@ class ProductionTests(unittest.TestCase):
             result = tts.synthesize_with_fallback(["first"], ".", object(), object(), "gemini_tts")
         self.assertEqual(result["source"], "gemini_tts")
         synth.assert_called_once()
+
+    def test_fixed_character_reference_used_for_every_shot(self):
+        from PIL import Image
+        class Fake:
+            def __init__(self): self.refs=[]; self.prompts=[]
+            def image(self, model, prompt, aspect, out, reference):
+                self.refs.append(reference); self.prompts.append(prompt)
+                Path(out).write_bytes(b"fake")
+        with tempfile.TemporaryDirectory() as d:
+            approved = Path(d) / "approved.png"
+            Image.new("RGB", (512, 512), "blue").save(approved)
+            media = Fake()
+            rows = generate_visuals(media, "model", {"logline":"story","scenes":[{},{}]},
+                                    ["a","b"], Path(d)/"shots", character_reference=approved)
+            self.assertEqual(media.refs, [approved,approved])
+            self.assertTrue(all(row["character_reference_used"] for row in rows))
+            self.assertTrue(all("fixed identity reference" in prompt for prompt in media.prompts))
+
+    def test_missing_character_reference_does_not_invent_identity(self):
+        class Fake:
+            def image(self,*args): raise AssertionError("must not generate an unapproved identity")
+        with tempfile.TemporaryDirectory() as d:
+            rows = generate_visuals(Fake(), "model", {"logline":"story","scenes":[{}]},
+                                    ["a"], Path(d)/"shots", character_reference=Path(d)/"missing.png")
+            self.assertIsNone(rows[0]["path"])
+            self.assertFalse(rows[0].get("character_reference_used",False))

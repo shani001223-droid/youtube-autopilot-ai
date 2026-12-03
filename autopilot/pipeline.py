@@ -28,6 +28,7 @@ class Deps:
     media: Any = None
     image_model: str = ""
     image_budget: int = 0
+    character_reference: Any = None
     fallback_synth: Any = None
     voice_source: str = "configured"
     fallback_voice_source: str = "offline"
@@ -88,7 +89,7 @@ def run_generate(settings, store, deps, workdir, run_id=None, demo=False):
         if not demo:
             if deps.media and deps.image_model and deps.image_budget:
                 from .cinematic_media import generate_visuals
-                images = generate_visuals(deps.media, deps.image_model, script, queries, out / "ai", long=long, max_calls=deps.image_budget, log=lambda l,m: log(l,"footage",m))
+                images = generate_visuals(deps.media, deps.image_model, script, queries, out / "ai", long=long, max_calls=deps.image_budget, log=lambda l,m: log(l,"footage",m), character_reference=deps.character_reference)
                 clips = [image if image.get("path") else clip for image,clip in zip(images, clips)]
             from .commons_media import fill_missing
             if not deps.pexels:
@@ -98,13 +99,13 @@ def run_generate(settings, store, deps, workdir, run_id=None, demo=False):
         photos = sum(1 for c in clips if c.get("kind") in ("commons_photo", "ai_image"))
         log("info", "footage", f"{got}/{len(clips)} moving stock clips; {photos} animated licensed photos; {len(clips)-got-photos} original illustrated scenes")
 
-        stage = "render"; mus = out / "music.wav"; music.make_ambient(sum(durations) + 1, mus, variety["music_mood"], deps.rng.randint(0, 99), runner=deps.runner)
+        stage = "render"; mus = out / "music.wav"; music.make_ambient(sum(durations) + 1, mus, variety["music_mood"], deps.rng.randint(0, 99), runner=deps.runner, cue_times=music.scene_cue_times(durations) if not demo else ())
         ass = out / "captions.ass"
-        caption_options = {"width": width, "height": height, "size": 54, "margin_v": 100} if long else {}
+        caption_options = {"width": width, "height": height, "size": 54, "margin_v": 100, "cinematic_long": True} if long else {}
         if settings["niche"]["language"] == "hi": caption_options["font"] = "Noto Sans Devanagari"
         subtitles.write_ass(ass, subtitles.word_timings(vo["timeline"]), **caption_options); video = out / "video.mp4"
         info = render.render_video([{"path": c["path"], "duration": d, "query": q} for c, d, q in zip(clips, durations, queries)], vo["wav"], mus, ass, video, out / "work",
-                                   runner=deps.runner, music_volume=settings["audio"]["music_volume"], **({"width": width, "height": height} if long else {}))
+                                   runner=deps.runner, music_volume=settings["audio"]["music_volume"], cinematic_transitions=not demo and profile != "legacy", **({"width": width, "height": height} if long else {}))
         log("info", "render", f"{info['width']}x{info['height']} {info['duration']:.1f}s audio={info['has_audio']}")
         target = settings["content"]["long_target_minutes"] * 60
         low, high = (target * 0.65, target * 1.4) if long else (20, 60)
@@ -127,7 +128,7 @@ def run_generate(settings, store, deps, workdir, run_id=None, demo=False):
                             thumb_text=choice["thumb_text"], title_issues=choice["issues"], description=desc, tags=tags, hook=hook["hook"], hook_score=hook["score"],
                             hook_formula=hook["formula"], script={"scenes": script["scenes"], "closing_line": script["closing_line"], "loop_line": script["loop_line"]},
                             credits=credits, video_info=info, visual_sources=[c.get("kind", "stock_video" if c.get("path") else "illustration") for c in clips], qa={"ok": qa_ok, "gap_seconds": dead["gap_seconds"], "visual": production.visual_report(clips, queries)}, files={"video": str(video), "thumb": str(thumb)},
-                            preview_url=None, error=None, script_source=source, voice_source=vo["source"])
+                            preview_url=None, error=None, script_source=source, voice_source=vo["source"], character_reference_shots=sum(bool(c.get("character_reference_used")) for c in clips))
     except Exception as ex:
         msg = redact(f"{type(ex).__name__}: {ex}"); log("error", stage, msg)
         return store.update(iid, status="failed", failed_stage=stage, error=msg)

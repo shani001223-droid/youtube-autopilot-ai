@@ -50,10 +50,10 @@ details{margin:8px 0}summary{cursor:pointer;color:var(--fog);min-height:36px;dis
 <script src="lib.js"></script>
 <script>
 "use strict";
-const { esc, isSafeUrl, toB64, fromB64, deepMerge, statusLabel, validateSettings, weekPlan, ago } = Lib;
+const { esc, isSafeUrl, toB64, fromB64, deepMerge, statusLabel, validateSettings, weekPlan, ago, profileLabel, filterQueue, canApprove, canApproveSample } = Lib;
 const TABS = [["queue", "Queue"], ["make", "Make"], ["niche", "Niche"], ["plan", "Plan"], ["stats", "Stats"], ["logs", "Logs"]];
 const S = { repo: localStorage.getItem("ap_repo") || "", token: localStorage.getItem("ap_token") || "", tab: "queue", defaults: null, fileSettings: { data: {}, sha: null },
-            queue: [], logs: [], analytics: {}, insights: {}, audit: null, replies: null, runs: [], logFilter: "all" };
+            queue: [], logs: [], analytics: {}, insights: {}, audit: null, replies: null, runs: [], logFilter: "all", queueProfile: "all", makeProfile: "hindi_shorts" };
 const $ = s => document.querySelector(s);
 function toast(m) { const t = $("#toast"); t.textContent = m; t.style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = "none", 3600); }
 const eff = () => deepMerge(S.defaults || {}, S.fileSettings.data);
@@ -112,21 +112,25 @@ function card(it) {
   const act = (action, extra = {}) => dispatch("publish.yml", { item_id: it.id, action, video_url: "", ...extra }).catch(e => toast(e.message));
   const el = document.createElement("article"); el.className = "card";
   let h = `<div class="row"><span class="badge s-${esc(it.status)}">${esc(statusLabel(it.status))}</span><span class="muted">${esc(ago(it.created_at))}${it.demo ? " · demo" : ""}</span></div><h3>${esc(it.title || it.topic || "Untitled")}</h3>`;
+  h += `<p class="muted">${esc(profileLabel(it.profile))} · ${esc(it.voice_source || "Voice source not recorded")}</p>`;
+  if (it.qa?.visual?.sources) h += `<p class="muted">Visual sources: ${esc(Object.entries(it.qa.visual.sources).map(([k,n]) => `${k}: ${n}`).join(" · "))} · Reference shots: ${esc(it.character_reference_shots ?? "not recorded")}</p>`;
+  if (it.voice_source === "espeak_preview") h += `<div class="note warn">Offline preview voice, not premium narration.</div>`;
   if (vid && ["awaiting_approval", "approved_manual"].includes(it.status)) h += `<video controls playsinline preload="metadata" src="${esc(vid)}" poster="${esc(poster)}" onerror="this.nextElementSibling.hidden=false"></video><p hidden>Preview could not load. Refresh or open the MP4 below; do not approve an unreviewed video.</p><p><a href="${esc(vid)}" target="_blank" rel="noopener">Open / download MP4</a></p>`;
   if (it.hook) h += `<p class="hook">“${esc(it.hook)}” <span class="muted">· hook ${esc(it.hook_score)}/100</span></p>`;
   if (it.status === "failed") h += `<div class="note warn"><b>Stopped at ${esc(it.failed_stage || "?")}.</b> ${esc(it.error || "")}</div>`;
   if (it.error && it.status !== "failed") h += `<div class="note warn">${esc(it.error)}</div>`;
   if (it.description) h += `<details><summary>Description, tags, script</summary><pre>${esc(it.description)}</pre><pre>${esc((it.tags || []).join(", "))}</pre><pre>${esc((it.script?.scenes || []).map(s => s.narration).join("\n"))}</pre></details>`;
   if (it.qa && !it.qa.ok) h += `<div class="note warn">Quality check flagged a long pause in the narration. Listen before approving.</div>`;
-  if (it.status === "awaiting_approval") h += `<div class="actions"><button class="primary" data-a="approve">Approve</button><button class="danger" data-a="reject">Reject</button></div>`;
+  if (it.status === "awaiting_approval") h += `<div class="actions"><button class="primary" data-a="approve" ${canApprove(it) ? "" : "disabled"}>Approve</button><button class="danger" data-a="reject">Reject</button></div>`;
   if (it.status === "approved_manual") h += `<div class="step"><b>1</b><div>Download the video${vid ? `: <a class="btn" style="margin-top:6px" href="${esc(vid)}" download>Download MP4</a>` : ""}</div></div>
     <div class="step"><b>2</b><div>Copy the text<div class="actions"><button data-c="title">Title</button><button data-c="description">Description</button><button data-c="tags">Tags</button></div></div></div>
     <div class="step"><b>3</b><div>In the YouTube app: Create → Upload → choose the file, paste the text, set <b>Altered content: yes</b> (AI voice), schedule if you like.</div></div>
     <div class="step"><b>4</b><div>Then tell me where it lives so I can track it.<div class="actions"><button class="primary" data-a="posted">I posted it</button></div></div></div>`;
-  if (["uploaded_private", "scheduled", "published"].includes(it.status) && it.url) h += `<div class="actions"><a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener">Open on YouTube</a></div>`;
-  if (["uploaded_private", "approved_manual", "published"].includes(it.status) && !set.safety.sample_approved) h += `<div class="note">Happy with this as your <b>sample</b>? Marking it unlocks the (still separate) public-publishing switch in Make.</div><div class="actions"><button data-a="approve_sample">This sample is good</button></div>`;
+  if (["uploaded_private", "scheduled", "published"].includes(it.status) && isSafeUrl(it.url)) h += `<div class="actions"><a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener">Open on YouTube</a></div>`;
+  if (canApproveSample(it) && !set.safety.sample_approved) h += `<div class="note">Happy with this as your <b>sample</b>? Marking it unlocks the (still separate) public-publishing switch in Make.</div><div class="actions"><button data-a="approve_sample">This sample is good</button></div>`;
   el.innerHTML = h;
   el.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => { const a = b.dataset.a;
+    if (a === "approve" && (!canApprove(it) || !confirm("Have you watched the entire preview and checked its voice, visuals and accuracy?"))) return;
     if (a === "reject" && !confirm("Reject and delete this preview?")) return;
     if (a === "posted") { const u = prompt("Paste the YouTube link of the video you posted"); if (!u) return; return act("posted", { video_url: u }); }
     act(a); });
@@ -134,15 +138,15 @@ function card(it) {
   return el;
 }
 function vQueue() {
-  const v = $("#view"); v.innerHTML = `<div class="actions"><button id="rq">Refresh</button></div>`; $("#rq").onclick = load; const items = [...S.queue].sort((x, y) => String(y.created_at || "").localeCompare(String(x.created_at || "")));
-  if (!items.length) v.innerHTML = `<div class="empty"><b>Nothing in the queue.</b>Open Make and run the demo to test the whole pipeline with no keys.</div>`;
+  const v = $("#view"); v.innerHTML = `<label for="queueProfile">Channel</label><select id="queueProfile"><option value="all">All channels</option><option value="hindi_shorts">Hindi / Urdu Shorts</option><option value="english_long">English long-form</option><option value="legacy">Legacy</option></select><div class="actions"><button id="rq">Refresh</button></div>`; $("#rq").onclick = load; $("#queueProfile").value = S.queueProfile; $("#queueProfile").onchange = e => { S.queueProfile = e.target.value; vQueue(); }; const items = filterQueue(S.queue,S.queueProfile).sort((x, y) => String(y.created_at || "").localeCompare(String(x.created_at || "")));
+  if (!items.length) v.innerHTML += `<div class="empty"><b>Nothing in the queue.</b>Open Make and run the demo to test the whole pipeline with no keys.</div>`;
   items.forEach(it => v.appendChild(card(it)));
 }
 function vMake() {
   const s = eff(), safe = s.safety, v = $("#view");
   const runs = S.runs.map(r => `<div class="log"><span class="lv ${r.conclusion === "success" ? "info" : r.conclusion === "failure" ? "error" : "warning"}">${esc(r.conclusion || r.status)}</span> ${esc(r.name)} · ${esc(ago(r.created_at))} · <a href="${esc(r.html_url)}" target="_blank" rel="noopener" style="color:var(--lantern)">open</a></div>`).join("") || `<p class="muted">No runs yet.</p>`;
-  v.innerHTML = `<div class="card"><div class="switch"><div><b>Automation</b><div class="muted">Daily generation at 03:17 UTC</div></div><button id="auto" class="${s.automation.enabled ? "primary" : ""}">${s.automation.enabled ? "On" : "Off"}</button></div>
-   <div class="actions"><button class="primary" id="run">Make a video now</button><button id="demo">Run demo (no keys)</button></div></div>
+  v.innerHTML = `<div class="card"><div class="switch"><div><b>Automation</b><div class="muted">Hindi previews twice daily; English previews Tue/Sat (subject to review cap)</div></div><button id="auto" class="${s.automation.enabled ? "primary" : ""}">${s.automation.enabled ? "On" : "Off"}</button></div>
+   <label for="makeProfile">Channel preview</label><select id="makeProfile"><option value="hindi_shorts">Hindi / Urdu Shorts</option><option value="english_long">English long-form</option><option value="legacy">Legacy</option></select><div class="actions"><button class="primary" id="run">Make a video now</button><button id="demo">Run demo (no keys)</button></div></div>
    <h2>Publishing safety</h2><div class="card">
    <div class="note ${safe.sample_approved ? "" : "warn"}">${safe.sample_approved ? "Sample approved." : "<b>Public publishing is locked.</b> Approve a sample video first."} Public scheduling also needs <i>mode = api</i> (YouTube audit passed). Until then nothing leaves this repo except by your hand.</div>
    <label for="mode">Publish mode</label><select id="mode"><option value="manual">manual (I upload by hand)</option><option value="api">api (pipeline uploads)</option></select>
@@ -151,8 +155,9 @@ function vMake() {
   $("#mode").value = s.publish.mode;
   $("#auto").onclick = () => saveSettings({ automation: { enabled: !s.automation.enabled } });
   $("#mode").onchange = e => saveSettings({ publish: { mode: e.target.value } });
-  $("#run").onclick = () => dispatch("generate.yml", { demo: "false" }).catch(e => toast(e.message));
-  $("#demo").onclick = () => dispatch("generate.yml", { demo: "true" }).catch(e => toast(e.message));
+  $("#makeProfile").value = S.makeProfile; $("#makeProfile").onchange = e => { S.makeProfile = e.target.value; };
+  $("#run").onclick = () => dispatch("generate.yml", { demo: "false", profile: S.makeProfile }).catch(e => toast(e.message));
+  $("#demo").onclick = () => dispatch("generate.yml", { demo: "true", profile: S.makeProfile }).catch(e => toast(e.message));
   $("#pub").onclick = () => { if (!safe.public_publishing_enabled && !confirm("Allow approved videos to go public on schedule?")) return; dispatch("publish.yml", { item_id: "-", action: safe.public_publishing_enabled ? "disable_public" : "enable_public", video_url: "" }).catch(e => toast(e.message)); };
   $("#reload").onclick = load; $("#disc").onclick = () => { localStorage.removeItem("ap_token"); S.token = ""; render(); };
 }
@@ -173,7 +178,7 @@ function vPlan() {
   const s = eff(), rows = weekPlan(s, new Date());
   $("#view").innerHTML = `<div class="card"><label for="pt">Publish time</label><input id="pt" type="time" value="${esc(s.schedule.publish_time)}"><label for="tz">Timezone (IANA name, e.g. Asia/Karachi)</label><input id="tz" value="${esc(s.schedule.timezone)}" autocapitalize="none">
    <label for="spd">Shorts per day</label><select id="spd">${[0, 1, 2, 3].map(n => `<option ${n === s.content.shorts_per_day ? "selected" : ""}>${n}</option>`).join("")}</select>
-   <label for="lpw">Long videos per week</label><select id="lpw" disabled><option>0</option></select><div class="note">Long-form is planned for V1.1. The pipeline refuses long mode until it is built and tested.</div>
+   <label for="lpw">Long videos per week</label><select id="lpw" disabled><option>0</option></select><div class="note">English long-form previews are available in Make; this schedule editor controls legacy settings only.</div>
    <div class="note">One Short a day is your target. YouTube rewards consistency over volume, so if quality slips, drop to 3-4 a week here.</div>
    <div class="actions"><button class="primary" id="save">Save schedule</button></div></div><h2>This week</h2><div class="card">${rows.map(r => `<div class="log">${esc(r.weekday.toUpperCase())} ${esc(r.date.slice(5))} · ${esc(r.time)} · ${esc(r.format)}</div>`).join("") || `<p class="muted">Nothing planned.</p>`}</div>`;
   $("#save").onclick = () => saveSettings({ schedule: { publish_time: $("#pt").value, timezone: $("#tz").value.trim() }, content: { shorts_per_day: +$("#spd").value } });
