@@ -52,7 +52,7 @@ class GeminiMedia:
     def speech(self, model, language, voice="Charon"):
         def synth(text, out):
             prompt = ("Read only the following narration verbatim in natural " + language +
-                      ", intimate suspense, clear diction, restrained emotion, no added words:\n" + text)
+                      ", intimate suspense, clear diction, restrained emotion, no added words:\\n" + text)
             mime, audio = self.request(model, [{"text": prompt}], {"responseModalities": ["AUDIO"],
                 "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}}}, "audio")
             if len(audio) < 4800 or len(audio) % 2:
@@ -71,7 +71,7 @@ class GeminiMedia:
             else:
                 if not (mime.startswith("audio/L16") or mime.startswith("audio/pcm")):
                     raise MediaError("Unexpected speech media format")
-                rate = re.search(r"rate=(\d+)", mime)
+                rate = re.search(r"rate=(\\d+)", mime)
                 if rate and int(rate.group(1)) != 24000:
                     raise MediaError("Unexpected speech sample rate")
                 with wave.open(str(out), "wb") as w:
@@ -111,7 +111,7 @@ def generate_visuals(media, model, script, queries, out, long=False, max_calls=8
                     raise ValueError("Reference resolution too small")
                 approved.verify()
             ref = Path(character_reference)
-        except (OSError, ValueError):
+        except (OSError, ValueError, SyntaxError):
             log("warning", "Configured character reference invalid; AI shots skipped")
             return result
     calls = 0
